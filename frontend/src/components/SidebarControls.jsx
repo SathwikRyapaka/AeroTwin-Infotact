@@ -1,0 +1,148 @@
+import { Play, Pause, Sliders, Eye, Activity } from 'lucide-react';
+
+export default function SidebarControls({
+  time,
+  onTimeChange,
+  isPlaying,
+  onTogglePlay,
+  inletTemp,
+  onInletTempChange,
+  conductivity,
+  onConductivityChange,
+  colormap,
+  onColormapChange,
+  showWireframe,
+  onToggleWireframe,
+  autoRotate,
+  onToggleAutoRotate,
+}) {
+  const maxPredictedTemp = Math.round(
+    inletTemp - 45 + Math.min(1, time / 10) * 85
+  );
+
+  return (
+    <aside className="sidebar">
+      <section className="control-section">
+        <div className="section-title">
+          <Sliders size={13} />
+          Time-Series Playback
+        </div>
+
+        <div className="control-group">
+          <div className="control-label">
+            <span>Simulation Time (t)</span>
+            <span className="control-value">{time.toFixed(2)} s / 10.00 s</span>
+          </div>
+          <input
+            type="range"
+            min={0}
+            max={10}
+            step={0.05}
+            value={time}
+            onChange={(e) => onTimeChange(parseFloat(e.target.value))}
+          />
+        </div>
+
+        <button type="button" className="btn" onClick={onTogglePlay}>
+          {isPlaying ? <Pause size={14} /> : <Play size={14} />}
+          {isPlaying ? 'Pause Propagation' : 'Play 10s Heat Propagation'}
+        </button>
+      </section>
+
+      <section className="control-section">
+        <div className="section-title">
+          <Activity size={13} />
+          PDE &amp; Material Parameters
+        </div>
+
+        <div className="control-group">
+          <div className="control-label">
+            <span>Inlet Gas Temp (T_in)</span>
+            <span className="control-value">{inletTemp} K</span>
+          </div>
+          <input
+            type="range"
+            min={700}
+            max={1600}
+            step={10}
+            value={inletTemp}
+            onChange={(e) => onInletTempChange(parseFloat(e.target.value))}
+          />
+        </div>
+
+        <div className="control-group">
+          <div className="control-label">
+            <span>Thermal Conductivity (k)</span>
+            <span className="control-value">{conductivity.toFixed(1)} W/m·K</span>
+          </div>
+          <input
+            type="range"
+            min={10}
+            max={80}
+            step={0.5}
+            value={conductivity}
+            onChange={(e) => onConductivityChange(parseFloat(e.target.value))}
+          />
+        </div>
+      </section>
+
+      <section className="control-section">
+        <div className="section-title">
+          <Eye size={13} />
+          3D Mesh &amp; Heatmap
+        </div>
+
+        <div className="control-group">
+          <div className="control-label">
+            <span>Thermal Colormap</span>
+          </div>
+          <select value={colormap} onChange={(e) => onColormapChange(e.target.value)}>
+            <option value="inferno">Inferno (High Contrast)</option>
+            <option value="thermal">Thermal (Blue → Red → Yellow)</option>
+            <option value="viridis">Viridis (Perceptual)</option>
+          </select>
+        </div>
+
+        <label className="toggle-row">
+          <span>Show Mesh Wireframe</span>
+          <input
+            type="checkbox"
+            checked={showWireframe}
+            onChange={(e) => onToggleWireframe(e.target.checked)}
+          />
+        </label>
+
+        <label className="toggle-row">
+          <span>Auto-Rotate Blade</span>
+          <input
+            type="checkbox"
+            checked={autoRotate}
+            onChange={(e) => onToggleAutoRotate(e.target.checked)}
+          />
+        </label>
+      </section>
+
+      <section className="control-section">
+        <div className="section-title">PINN Telemetry (Preview)</div>
+        <div className="metrics-grid">
+          <div className="metric-card">
+            <div className="metric-label">Peak Temp</div>
+            <div className="metric-value">{maxPredictedTemp} K</div>
+          </div>
+          <div className="metric-card">
+            <div className="metric-label">PDE Residual</div>
+            <div className="metric-value">1.4e-4</div>
+          </div>
+          <div className="metric-card">
+            <div className="metric-label">PINN Inference</div>
+            <div className="metric-value">12 ms</div>
+          </div>
+          <div className="metric-card">
+            <div className="metric-label">Collocation Pts</div>
+            <div className="metric-value">50,000</div>
+          </div>
+        </div>
+      </section>
+    </aside>
+  );
+}
