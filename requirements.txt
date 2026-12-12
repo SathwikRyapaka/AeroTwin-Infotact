@@ -1,0 +1,3 @@
+﻿torch
+numpy
+deepxde==1.15.1
