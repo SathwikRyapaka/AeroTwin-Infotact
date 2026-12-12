@@ -12,7 +12,10 @@ export default function App() {
   const [conductivity, setConductivity] = useState(28.5);
   const [colormap, setColormap] = useState('inferno');
   const [showWireframe, setShowWireframe] = useState(false);
+  const [showAxes, setShowAxes] = useState(true);
   const [autoRotate, setAutoRotate] = useState(false);
+  const [cameraPreset, setCameraPreset] = useState('iso');
+  const [cameraPresetVersion, setCameraPresetVersion] = useState(0);
 
   const controlsRef = useRef(null);
 
@@ -24,10 +27,14 @@ export default function App() {
     return () => clearInterval(interval);
   }, [isPlaying]);
 
+  const handleSelectPreset = (presetKey) => {
+    setCameraPreset(presetKey);
+    setCameraPresetVersion((v) => v + 1);
+  };
+
   const handleResetCamera = () => {
-    if (controlsRef.current) {
-      controlsRef.current.reset();
-    }
+    setCameraPreset('iso');
+    setCameraPresetVersion((v) => v + 1);
   };
 
   return (
@@ -51,17 +58,23 @@ export default function App() {
           onColormapChange={setColormap}
           showWireframe={showWireframe}
           onToggleWireframe={setShowWireframe}
+          showAxes={showAxes}
+          onToggleAxes={setShowAxes}
           autoRotate={autoRotate}
           onToggleAutoRotate={setAutoRotate}
         />
         {activeView === 'viewport' ? (
           <Viewport3D
             controlsRef={controlsRef}
+            cameraPreset={cameraPreset}
+            cameraPresetVersion={cameraPresetVersion}
+            onSelectPreset={handleSelectPreset}
             time={time}
             inletTemp={inletTemp}
             conductivity={conductivity}
             colormap={colormap}
             showWireframe={showWireframe}
+            showAxes={showAxes}
             autoRotate={autoRotate}
           />
         ) : (
