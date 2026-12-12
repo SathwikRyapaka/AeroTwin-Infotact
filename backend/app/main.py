@@ -5,6 +5,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
+from app.schemas import HealthResponse
 
 app = FastAPI(
     title=settings.project_name,
@@ -21,7 +22,7 @@ app.add_middleware(
 )
 
 
-@app.get("/health", tags=["System"])
+@app.get("/health", response_model=HealthResponse, tags=["System"])
 def health_check():
     """Return service health status and runtime metadata."""
     return {
