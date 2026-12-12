@@ -10,13 +10,19 @@ class PINN(nn.Module):
 
         self.network = nn.Sequential(
             nn.Linear(4, 16),
-            nn.ReLU(),
+            nn.Tanh(),
 
             nn.Linear(16, 16),
-            nn.ReLU(),
+            nn.Tanh(),
 
             nn.Linear(16, 1)
         )
+
+        # Xavier weight initialization
+        for layer in self.network:
+            if isinstance(layer, nn.Linear):
+                nn.init.xavier_uniform_(layer.weight)
+                nn.init.zeros_(layer.bias)
 
     def forward(self, inputs):
         temperature = self.network(inputs)
