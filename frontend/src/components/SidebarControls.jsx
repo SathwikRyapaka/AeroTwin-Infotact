@@ -13,6 +13,8 @@ export default function SidebarControls({
   onColormapChange,
   showWireframe,
   onToggleWireframe,
+  showAxes,
+  onToggleAxes,
   autoRotate,
   onToggleAutoRotate,
 }) {
@@ -109,6 +111,15 @@ export default function SidebarControls({
             type="checkbox"
             checked={showWireframe}
             onChange={(e) => onToggleWireframe(e.target.checked)}
+          />
+        </label>
+
+        <label className="toggle-row">
+          <span>Show 3D Axes Helper</span>
+          <input
+            type="checkbox"
+            checked={showAxes}
+            onChange={(e) => onToggleAxes(e.target.checked)}
           />
         </label>
 
