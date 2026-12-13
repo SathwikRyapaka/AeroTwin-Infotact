@@ -23,3 +23,18 @@ def test_forward_pass_finite_output(batch_size):
     predictions = model(inputs)
 
     assert torch.isfinite(predictions).all()
+
+
+def test_input_gradient_flow():
+    model = PINN()
+
+    inputs = torch.randn(3, 4, requires_grad=True)
+
+    predictions = model(inputs)
+
+    loss = predictions.sum()
+
+    loss.backward()
+
+    assert inputs.grad is not None
+    assert torch.isfinite(inputs.grad).all()
