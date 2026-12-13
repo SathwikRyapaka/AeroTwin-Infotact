@@ -40,6 +40,8 @@ export default function Viewport3D({
   time,
   inletTemp,
   conductivity,
+  twistDegrees,
+  tipTaper,
   colormap,
   showWireframe,
   showAxes,
@@ -71,6 +73,8 @@ export default function Viewport3D({
           time={time}
           inletTemp={inletTemp}
           conductivity={conductivity}
+          twistDegrees={twistDegrees}
+          tipTaper={tipTaper}
           colormap={colormap}
           showWireframe={showWireframe}
           autoRotate={autoRotate}

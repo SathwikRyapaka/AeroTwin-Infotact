@@ -10,6 +10,8 @@ export default function App() {
   const [isPlaying, setIsPlaying] = useState(false);
   const [inletTemp, setInletTemp] = useState(1250);
   const [conductivity, setConductivity] = useState(28.5);
+  const [twistDegrees, setTwistDegrees] = useState(38);
+  const [tipTaper, setTipTaper] = useState(0.32);
   const [colormap, setColormap] = useState('inferno');
   const [showWireframe, setShowWireframe] = useState(false);
   const [showAxes, setShowAxes] = useState(true);
@@ -54,6 +56,10 @@ export default function App() {
           onInletTempChange={setInletTemp}
           conductivity={conductivity}
           onConductivityChange={setConductivity}
+          twistDegrees={twistDegrees}
+          onTwistDegreesChange={setTwistDegrees}
+          tipTaper={tipTaper}
+          onTipTaperChange={setTipTaper}
           colormap={colormap}
           onColormapChange={setColormap}
           showWireframe={showWireframe}
@@ -72,6 +78,8 @@ export default function App() {
             time={time}
             inletTemp={inletTemp}
             conductivity={conductivity}
+            twistDegrees={twistDegrees}
+            tipTaper={tipTaper}
             colormap={colormap}
             showWireframe={showWireframe}
             showAxes={showAxes}
