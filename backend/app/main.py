@@ -1,11 +1,16 @@
 """FastAPI application entry point for AeroTwin."""
 
 from datetime import datetime, timezone
-from fastapi import FastAPI
+import time
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
+from app.exceptions import register_exception_handlers
+from app.logging_config import setup_logging
 from app.schemas import HealthResponse
+
+logger = setup_logging(settings.log_level)
 
 app = FastAPI(
     title=settings.project_name,
@@ -20,6 +25,24 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+register_exception_handlers(app)
+
+
+@app.middleware("http")
+async def log_requests(request: Request, call_next):
+    """Log incoming HTTP requests and response latencies."""
+    start = time.perf_counter()
+    response = await call_next(request)
+    elapsed_ms = (time.perf_counter() - start) * 1000.0
+    logger.info(
+        "%s %s -> %d (%.2f ms)",
+        request.method,
+        request.url.path,
+        response.status_code,
+        elapsed_ms,
+    )
+    return response
 
 
 @app.get("/health", response_model=HealthResponse, tags=["System"])
