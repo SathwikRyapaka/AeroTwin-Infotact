@@ -38,3 +38,19 @@ def test_input_gradient_flow():
 
     assert inputs.grad is not None
     assert torch.isfinite(inputs.grad).all()
+
+
+def test_model_parameter_gradients():
+    model = PINN()
+
+    inputs = torch.randn(3, 4)
+
+    predictions = model(inputs)
+
+    loss = predictions.square().mean()
+
+    loss.backward()
+
+    for parameter in model.parameters():
+        assert parameter.grad is not None
+        assert torch.isfinite(parameter.grad).all()
