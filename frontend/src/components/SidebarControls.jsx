@@ -9,6 +9,10 @@ export default function SidebarControls({
   onInletTempChange,
   conductivity,
   onConductivityChange,
+  twistDegrees,
+  onTwistDegreesChange,
+  tipTaper,
+  onTipTaperChange,
   colormap,
   onColormapChange,
   showWireframe,
@@ -91,7 +95,37 @@ export default function SidebarControls({
       <section className="control-section">
         <div className="section-title">
           <Eye size={13} />
-          3D Mesh &amp; Heatmap
+          Parametric Blade &amp; Heatmap
+        </div>
+
+        <div className="control-group">
+          <div className="control-label">
+            <span>Spanwise Twist Angle</span>
+            <span className="control-value">{twistDegrees}&deg;</span>
+          </div>
+          <input
+            type="range"
+            min={0}
+            max={75}
+            step={1}
+            value={twistDegrees}
+            onChange={(e) => onTwistDegreesChange(parseFloat(e.target.value))}
+          />
+        </div>
+
+        <div className="control-group">
+          <div className="control-label">
+            <span>Tip Taper Ratio</span>
+            <span className="control-value">{Math.round(tipTaper * 100)}%</span>
+          </div>
+          <input
+            type="range"
+            min={0}
+            max={0.6}
+            step={0.02}
+            value={tipTaper}
+            onChange={(e) => onTipTaperChange(parseFloat(e.target.value))}
+          />
         </div>
 
         <div className="control-group">

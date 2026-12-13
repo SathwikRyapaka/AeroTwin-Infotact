@@ -1,6 +1,7 @@
 import { useMemo, useRef, useEffect } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
+import { createParametricTurbineBladeGeometry } from '../utils/turbineGeometry';
 
 function sampleColormap(t, colormap) {
   const clamped = Math.max(0, Math.min(1, t));
@@ -27,67 +28,28 @@ export default function TurbineBladeMesh({
   time,
   inletTemp,
   conductivity,
+  twistDegrees,
+  tipTaper,
   colormap,
   showWireframe,
   autoRotate,
 }) {
   const groupRef = useRef(null);
 
-  const geometry = useMemo(() => {
-    const spanSegments = 36;
-    const chordSegments = 40;
-    const bladeHeight = 4.2;
-    const positions = [];
-    const indices = [];
-    const uvCoords = [];
+  const geometry = useMemo(
+    () =>
+      createParametricTurbineBladeGeometry({
+        twistDegrees,
+        tipTaper,
+      }),
+    [twistDegrees, tipTaper]
+  );
 
-    for (let i = 0; i <= spanSegments; i++) {
-      const v = i / spanSegments;
-      const y = (v - 0.5) * bladeHeight;
-      const twist = v * 0.65;
-      const taper = 1.0 - 0.32 * v;
-      const chord = 1.35 * taper;
-      const thickness = 0.24 * taper;
-
-      for (let j = 0; j <= chordSegments; j++) {
-        const theta = (j / chordSegments) * Math.PI * 2;
-        const localX = (0.5 * Math.cos(theta) - 0.1) * chord;
-        const camber = 0.12 * Math.sin((0.5 * (1 - Math.cos(theta))) * Math.PI);
-        const localZ =
-          (Math.sin(theta) * (0.6 + 0.4 * Math.cos(theta * 0.5)) * thickness) + camber;
-
-        const cosT = Math.cos(twist);
-        const sinT = Math.sin(twist);
-        const x = localX * cosT - localZ * sinT;
-        const z = localX * sinT + localZ * cosT;
-
-        positions.push(x, y, z);
-        uvCoords.push(j / chordSegments, v);
-      }
-    }
-
-    const rowStride = chordSegments + 1;
-    for (let i = 0; i < spanSegments; i++) {
-      for (let j = 0; j < chordSegments; j++) {
-        const a = i * rowStride + j;
-        const b = a + 1;
-        const c = (i + 1) * rowStride + j;
-        const d = c + 1;
-        indices.push(a, c, b);
-        indices.push(b, c, d);
-      }
-    }
-
-    const geom = new THREE.BufferGeometry();
-    geom.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-    geom.setAttribute('uv', new THREE.Float32BufferAttribute(uvCoords, 2));
-    geom.setIndex(indices);
-    geom.computeVertexNormals();
-
-    const colors = new Float32Array((positions.length / 3) * 3);
-    geom.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-    return geom;
-  }, []);
+  useEffect(() => {
+    return () => {
+      geometry.dispose();
+    };
+  }, [geometry]);
 
   useEffect(() => {
     const posAttr = geometry.getAttribute('position');
@@ -100,7 +62,7 @@ export default function TurbineBladeMesh({
     for (let i = 0; i < count; i++) {
       const x = posAttr.getX(i);
       const y = posAttr.getY(i);
-      const leadingEdgeBias = Math.max(0, Math.min(1, (x + 0.75) / 1.4));
+      const leadingEdgeBias = Math.max(0, Math.min(1, 1 - (x + 0.5) / 1.4));
       const spanBias = Math.max(0, Math.min(1, (y + 2.1) / 4.2));
       const normalizedTemp = Math.max(
         0,
