@@ -19,6 +19,7 @@ class Settings(BaseModel):
         "thermal stress simulation and Digital Twin telemetry."
     )
     environment: str = os.getenv("AEROTWIN_ENV", "development")
+    log_level: str = os.getenv("AEROTWIN_LOG_LEVEL", "INFO")
     api_prefix: str = os.getenv("AEROTWIN_API_PREFIX", "/api/v1")
     host: str = os.getenv("AEROTWIN_HOST", "0.0.0.0")
     port: int = int(os.getenv("AEROTWIN_PORT", "8000"))

@@ -1,0 +1,64 @@
+"""API, logging, and error-handler tests for AeroTwin FastAPI backend."""
+
+import logging
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+
+from app.exceptions import InvalidMeshDataError, register_exception_handlers
+from app.logging_config import setup_logging
+
+
+def test_health_endpoint(client: TestClient):
+    response = client.get("/health", headers={"Origin": "http://localhost:5173"})
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["status"] == "healthy"
+    assert payload["service"] == "AeroTwin PINN Backend"
+    assert "timestamp" in payload
+    assert response.headers.get("access-control-allow-origin") == "http://localhost:5173"
+
+
+def test_not_found_returns_structured_error(client: TestClient):
+    response = client.get("/nonexistent-route")
+    assert response.status_code == 404
+    payload = response.json()
+    assert payload["error"] == "HTTPException"
+    assert payload["path"] == "/nonexistent-route"
+    assert "timestamp" in payload
+
+
+def test_domain_exception_handler():
+    test_app = FastAPI()
+    register_exception_handlers(test_app)
+
+    @test_app.get("/raise-mesh-error")
+    def _raise_mesh_error():
+        raise InvalidMeshDataError("Degenerate triangle in CAD mesh.")
+
+    local_client = TestClient(test_app, raise_server_exceptions=False)
+    response = local_client.get("/raise-mesh-error")
+    assert response.status_code == 422
+    payload = response.json()
+    assert payload["error"] == "InvalidMeshDataError"
+    assert payload["detail"] == "Degenerate triangle in CAD mesh."
+
+
+def test_unhandled_exception_handler():
+    test_app = FastAPI()
+    register_exception_handlers(test_app)
+
+    @test_app.get("/boom")
+    def _boom():
+        raise RuntimeError("Unexpected solver crash")
+
+    local_client = TestClient(test_app, raise_server_exceptions=False)
+    response = local_client.get("/boom")
+    assert response.status_code == 500
+    payload = response.json()
+    assert payload["error"] == "InternalServerError"
+
+
+def test_setup_logging_configures_logger():
+    logger = setup_logging("DEBUG")
+    assert logger.name == "aerotwin"
+    assert logger.level == logging.DEBUG
