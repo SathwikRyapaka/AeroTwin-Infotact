@@ -1,7 +1,7 @@
 """Pydantic request and response schemas for AeroTwin PINN thermal predictions."""
 
 import math
-from typing import List, Optional
+from typing import Dict, List, Optional
 from pydantic import BaseModel, Field, field_validator
 
 
@@ -103,3 +103,13 @@ class HealthResponse(BaseModel):
     version: str
     environment: str
     timestamp: str
+
+
+class BladeMeshResponse(BaseModel):
+    """Response schema for the GET /blade/mesh endpoint."""
+
+    vertices: List[List[float]] = Field(..., description="3D vertex coordinates [x, y, z]")
+    indices: List[List[int]] = Field(..., description="Triangle face vertex index triplets")
+    vertex_count: int = Field(..., ge=1)
+    face_count: int = Field(..., ge=1)
+    parameters: Dict[str, float]
