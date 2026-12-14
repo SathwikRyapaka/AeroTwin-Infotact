@@ -15,8 +15,10 @@ export default function SidebarControls({
   onTipTaperChange,
   colormap,
   onColormapChange,
-  showWireframe,
-  onToggleWireframe,
+  meshMode,
+  onMeshModeChange,
+  materialMode,
+  onMaterialModeChange,
   showAxes,
   onToggleAxes,
   autoRotate,
@@ -139,14 +141,40 @@ export default function SidebarControls({
           </select>
         </div>
 
-        <label className="toggle-row">
-          <span>Show Mesh Wireframe</span>
-          <input
-            type="checkbox"
-            checked={showWireframe}
-            onChange={(e) => onToggleWireframe(e.target.checked)}
-          />
-        </label>
+        <div className="control-group">
+          <div className="control-label">
+            <span>Mesh Display Mode</span>
+          </div>
+          <div className="segmented-control">
+            {[
+              { id: 'solid', label: 'Solid' },
+              { id: 'wireframe', label: 'Wireframe' },
+              { id: 'hybrid', label: 'Solid + Wire' },
+            ].map((mode) => (
+              <button
+                key={mode.id}
+                type="button"
+                className={`btn btn-sm ${meshMode === mode.id ? 'btn-active' : ''}`}
+                onClick={() => onMeshModeChange(mode.id)}
+              >
+                {mode.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="control-group">
+          <div className="control-label">
+            <span>Material Shader</span>
+          </div>
+          <select
+            value={materialMode}
+            onChange={(e) => onMaterialModeChange(e.target.value)}
+          >
+            <option value="shader">Custom Thermal GLSL Shader</option>
+            <option value="pbr">Standard PBR Vertex Colors</option>
+          </select>
+        </div>
 
         <label className="toggle-row">
           <span>Show 3D Axes Helper</span>
