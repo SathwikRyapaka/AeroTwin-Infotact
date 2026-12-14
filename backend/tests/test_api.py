@@ -62,3 +62,15 @@ def test_setup_logging_configures_logger():
     logger = setup_logging("DEBUG")
     assert logger.name == "aerotwin"
     assert logger.level == logging.DEBUG
+
+
+def test_blade_mesh_endpoint(client: TestClient):
+    response = client.get("/blade/mesh?span_segments=8&chord_segments=16")
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["vertex_count"] == len(payload["vertices"])
+    assert payload["face_count"] == len(payload["indices"])
+    assert payload["vertex_count"] > 0
+    assert payload["face_count"] > 0
+    assert len(payload["vertices"][0]) == 3
+    assert len(payload["indices"][0]) == 3
