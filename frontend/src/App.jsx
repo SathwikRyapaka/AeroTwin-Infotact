@@ -13,7 +13,8 @@ export default function App() {
   const [twistDegrees, setTwistDegrees] = useState(38);
   const [tipTaper, setTipTaper] = useState(0.32);
   const [colormap, setColormap] = useState('inferno');
-  const [showWireframe, setShowWireframe] = useState(false);
+  const [meshMode, setMeshMode] = useState('solid');
+  const [materialMode, setMaterialMode] = useState('shader');
   const [showAxes, setShowAxes] = useState(true);
   const [autoRotate, setAutoRotate] = useState(false);
   const [cameraPreset, setCameraPreset] = useState('iso');
@@ -62,8 +63,10 @@ export default function App() {
           onTipTaperChange={setTipTaper}
           colormap={colormap}
           onColormapChange={setColormap}
-          showWireframe={showWireframe}
-          onToggleWireframe={setShowWireframe}
+          meshMode={meshMode}
+          onMeshModeChange={setMeshMode}
+          materialMode={materialMode}
+          onMaterialModeChange={setMaterialMode}
           showAxes={showAxes}
           onToggleAxes={setShowAxes}
           autoRotate={autoRotate}
@@ -81,7 +84,8 @@ export default function App() {
             twistDegrees={twistDegrees}
             tipTaper={tipTaper}
             colormap={colormap}
-            showWireframe={showWireframe}
+            meshMode={meshMode}
+            materialMode={materialMode}
             showAxes={showAxes}
             autoRotate={autoRotate}
           />

@@ -43,7 +43,8 @@ export default function Viewport3D({
   twistDegrees,
   tipTaper,
   colormap,
-  showWireframe,
+  meshMode,
+  materialMode,
   showAxes,
   autoRotate,
 }) {
@@ -76,7 +77,8 @@ export default function Viewport3D({
           twistDegrees={twistDegrees}
           tipTaper={tipTaper}
           colormap={colormap}
-          showWireframe={showWireframe}
+          meshMode={meshMode}
+          materialMode={materialMode}
           autoRotate={autoRotate}
         />
 

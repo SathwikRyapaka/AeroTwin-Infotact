@@ -144,7 +144,10 @@ export function createParametricTurbineBladeGeometry({
   geometry.setIndex(indices);
   geometry.computeVertexNormals();
 
-  const colors = new Float32Array((positions.length / 3) * 3);
+  const vertexCount = positions.length / 3;
+  const colors = new Float32Array(vertexCount * 3);
+  const temperatures = new Float32Array(vertexCount);
   geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  geometry.setAttribute('aTemperature', new THREE.BufferAttribute(temperatures, 1));
   return geometry;
 }

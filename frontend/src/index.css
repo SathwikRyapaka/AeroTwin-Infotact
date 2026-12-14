@@ -218,6 +218,12 @@ select {
   color: var(--text-secondary);
 }
 
+.segmented-control {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
 .metrics-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;

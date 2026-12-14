@@ -2,6 +2,12 @@ import { useMemo, useRef, useEffect } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { createParametricTurbineBladeGeometry } from '../utils/turbineGeometry';
+import {
+  COLORMAP_IDS,
+  thermalVertexShader,
+  thermalFragmentShader,
+  createThermalShaderUniforms,
+} from '../shaders/thermalShader';
 
 function sampleColormap(t, colormap) {
   const clamped = Math.max(0, Math.min(1, t));
@@ -17,7 +23,6 @@ function sampleColormap(t, colormap) {
     const b = Math.min(1, Math.max(0, 1.0 - clamped * 1.4));
     return [r, g, b];
   }
-  // inferno
   const r = Math.min(1, Math.max(0, 0.05 + 1.35 * Math.pow(clamped, 0.75)));
   const g = Math.min(1, Math.max(0, 1.1 * Math.pow(Math.max(0, clamped - 0.25), 1.4)));
   const b = Math.min(1, Math.max(0, 0.25 + 0.6 * Math.sin(clamped * Math.PI) - 0.55 * clamped));
@@ -31,10 +36,12 @@ export default function TurbineBladeMesh({
   twistDegrees,
   tipTaper,
   colormap,
-  showWireframe,
+  meshMode,
+  materialMode,
   autoRotate,
 }) {
   const groupRef = useRef(null);
+  const shaderRef = useRef(null);
 
   const geometry = useMemo(
     () =>
@@ -45,6 +52,8 @@ export default function TurbineBladeMesh({
     [twistDegrees, tipTaper]
   );
 
+  const shaderUniforms = useMemo(() => createThermalShaderUniforms(), []);
+
   useEffect(() => {
     return () => {
       geometry.dispose();
@@ -54,8 +63,11 @@ export default function TurbineBladeMesh({
   useEffect(() => {
     const posAttr = geometry.getAttribute('position');
     const colorAttr = geometry.getAttribute('color');
+    const tempAttr = geometry.getAttribute('aTemperature');
     const count = posAttr.count;
 
+    const minTemp = inletTemp * 0.45;
+    const maxTemp = inletTemp + 40;
     const timeFactor = 0.35 + 0.65 * (1 - Math.exp(-time * (conductivity / 110)));
     const tempScale = (inletTemp - 700) / 900;
 
@@ -71,10 +83,21 @@ export default function TurbineBladeMesh({
           (0.45 * leadingEdgeBias + 0.35 * spanBias + 0.2 * tempScale) * timeFactor
         )
       );
+
+      tempAttr.setX(i, minTemp + normalizedTemp * (maxTemp - minTemp));
       const [r, g, b] = sampleColormap(normalizedTemp, colormap);
       colorAttr.setXYZ(i, r, g, b);
     }
+
+    tempAttr.needsUpdate = true;
     colorAttr.needsUpdate = true;
+
+    if (shaderRef.current) {
+      shaderRef.current.uniforms.uMinTemp.value = minTemp;
+      shaderRef.current.uniforms.uMaxTemp.value = maxTemp;
+      shaderRef.current.uniforms.uColormap.value =
+        COLORMAP_IDS[colormap] ?? COLORMAP_IDS.inferno;
+    }
   }, [geometry, time, inletTemp, conductivity, colormap]);
 
   useFrame((_, delta) => {
@@ -83,23 +106,39 @@ export default function TurbineBladeMesh({
     }
   });
 
+  const showSolid = meshMode === 'solid' || meshMode === 'hybrid';
+  const showWire = meshMode === 'wireframe' || meshMode === 'hybrid';
+
   return (
     <group ref={groupRef}>
-      <mesh geometry={geometry} castShadow receiveShadow>
-        <meshStandardMaterial
-          vertexColors
-          roughness={0.38}
-          metalness={0.22}
-          side={THREE.DoubleSide}
-        />
-      </mesh>
-      {showWireframe && (
+      {showSolid && (
+        <mesh geometry={geometry} castShadow receiveShadow>
+          {materialMode === 'shader' ? (
+            <shaderMaterial
+              ref={shaderRef}
+              vertexShader={thermalVertexShader}
+              fragmentShader={thermalFragmentShader}
+              uniforms={shaderUniforms}
+              side={THREE.DoubleSide}
+            />
+          ) : (
+            <meshStandardMaterial
+              vertexColors
+              roughness={0.38}
+              metalness={0.22}
+              side={THREE.DoubleSide}
+            />
+          )}
+        </mesh>
+      )}
+
+      {showWire && (
         <mesh geometry={geometry}>
           <meshBasicMaterial
             color="#38bdf8"
             wireframe
             transparent
-            opacity={0.22}
+            opacity={meshMode === 'wireframe' ? 0.85 : 0.24}
           />
         </mesh>
       )}
