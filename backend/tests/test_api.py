@@ -1,6 +1,7 @@
 """API, logging, and error-handler tests for AeroTwin FastAPI backend."""
 
 import logging
+import time
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
@@ -74,3 +75,16 @@ def test_blade_mesh_endpoint(client: TestClient):
     assert payload["face_count"] > 0
     assert len(payload["vertices"][0]) == 3
     assert len(payload["indices"][0]) == 3
+
+
+def test_blade_mesh_5000_plus_vertices_json_serialization(client: TestClient):
+    start = time.perf_counter()
+    response = client.get("/blade/mesh?span_segments=75&chord_segments=72")
+    elapsed_s = time.perf_counter() - start
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["vertex_count"] >= 5000
+    assert payload["vertex_count"] == len(payload["vertices"])
+    assert payload["face_count"] == len(payload["indices"])
+    assert elapsed_s < 1.0
