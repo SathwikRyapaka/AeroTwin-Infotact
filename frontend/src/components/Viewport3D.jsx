@@ -47,6 +47,8 @@ export default function Viewport3D({
   materialMode,
   showAxes,
   autoRotate,
+  meshInfo,
+  onMeshLoaded,
 }) {
   const minTemp = Math.round(inletTemp * 0.45);
   const maxTemp = Math.round(inletTemp + 40);
@@ -80,6 +82,7 @@ export default function Viewport3D({
           meshMode={meshMode}
           materialMode={materialMode}
           autoRotate={autoRotate}
+          onMeshLoaded={onMeshLoaded}
         />
 
         <Grid
@@ -108,7 +111,9 @@ export default function Viewport3D({
           3D Turbine Blade Thermal Field
         </div>
         <div style={{ color: '#9ca3af' }}>
-          t = {time.toFixed(2)}s • k = {conductivity.toFixed(1)} W/m·K • Drag to orbit, scroll to zoom
+          t = {time.toFixed(2)}s • k = {conductivity.toFixed(1)} W/m·K •{' '}
+          {meshInfo.source === 'api' ? 'Mesh: /blade/mesh API' : 'Mesh: Procedural Fallback'} (
+          {meshInfo.vertexCount} verts)
         </div>
       </div>
 

@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import Header from './components/Header';
 import SidebarControls from './components/SidebarControls';
 import Viewport3D from './components/Viewport3D';
@@ -19,8 +19,17 @@ export default function App() {
   const [autoRotate, setAutoRotate] = useState(false);
   const [cameraPreset, setCameraPreset] = useState('iso');
   const [cameraPresetVersion, setCameraPresetVersion] = useState(0);
+  const [meshInfo, setMeshInfo] = useState({
+    source: 'procedural',
+    vertexCount: 0,
+    faceCount: 0,
+  });
 
   const controlsRef = useRef(null);
+
+  const handleMeshLoaded = useCallback((info) => {
+    setMeshInfo(info);
+  }, []);
 
   useEffect(() => {
     if (!isPlaying) return undefined;
@@ -88,6 +97,8 @@ export default function App() {
             materialMode={materialMode}
             showAxes={showAxes}
             autoRotate={autoRotate}
+            meshInfo={meshInfo}
+            onMeshLoaded={handleMeshLoaded}
           />
         ) : (
           <AnalyticsPanel />

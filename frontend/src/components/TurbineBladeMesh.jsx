@@ -1,7 +1,8 @@
-import { useMemo, useRef, useEffect } from 'react';
+import { useMemo, useRef, useEffect, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { createParametricTurbineBladeGeometry } from '../utils/turbineGeometry';
+import { loadBladeMesh } from '../utils/bladeMeshLoader';
 import {
   COLORMAP_IDS,
   thermalVertexShader,
@@ -39,24 +40,58 @@ export default function TurbineBladeMesh({
   meshMode,
   materialMode,
   autoRotate,
+  onMeshLoaded,
 }) {
   const groupRef = useRef(null);
   const shaderRef = useRef(null);
 
-  const geometry = useMemo(
-    () =>
-      createParametricTurbineBladeGeometry({
-        twistDegrees,
-        tipTaper,
-      }),
-    [twistDegrees, tipTaper]
+  const [geometry, setGeometry] = useState(() =>
+    createParametricTurbineBladeGeometry({ twistDegrees, tipTaper })
   );
 
   const shaderUniforms = useMemo(() => createThermalShaderUniforms(), []);
 
   useEffect(() => {
+    const controller = new AbortController();
+    let active = true;
+
+    loadBladeMesh({
+      twistDegrees,
+      tipTaper,
+      signal: controller.signal,
+    })
+      .then((result) => {
+        if (!active) {
+          result.geometry.dispose();
+          return;
+        }
+        setGeometry((prev) => {
+          if (prev && prev !== result.geometry) {
+            prev.dispose();
+          }
+          return result.geometry;
+        });
+        onMeshLoaded?.({
+          source: result.source,
+          vertexCount: result.vertexCount,
+          faceCount: result.faceCount,
+        });
+      })
+      .catch((err) => {
+        if (err?.name !== 'AbortError') {
+          // loadBladeMesh handles fallback internally; ignore aborts
+        }
+      });
+
     return () => {
-      geometry.dispose();
+      active = false;
+      controller.abort();
+    };
+  }, [twistDegrees, tipTaper, onMeshLoaded]);
+
+  useEffect(() => {
+    return () => {
+      geometry?.dispose();
     };
   }, [geometry]);
 
