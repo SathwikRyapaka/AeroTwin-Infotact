@@ -1,0 +1,96 @@
+{
+  "version": "0.2",
+  "seed": 42,
+  "pde": "rho*cp*dT/dt = k*(T_xx+T_yy+T_zz)",
+  "robin_bc": "k*dT/dn + h(x)*(T - T_gas(x,z,t)) = 0   (n = outward normal)   [file: surface_points.csv]",
+  "initial_condition": "T = 300 K everywhere at t=0",
+  "material": {
+    "name": "Inconel 718 (approx.)",
+    "k": 11.4,
+    "rho": 8190.0,
+    "cp": 435.0,
+    "alpha": 3.1998652688307863e-06
+  },
+  "geometry": {
+    "type": "NACA 4420-like extruded airfoil",
+    "chord_m": 0.05,
+    "span_m": 0.1,
+    "max_thickness_m": 0.010000000000000002,
+    "bbox_xyz_m": [
+      -4.077883665467225e-05,
+      0.048544790838264074,
+      -0.0032573609056947258,
+      0.00692410177688657,
+      0.0,
+      0.1
+    ]
+  },
+  "environment": {
+    "T_end_s": 10.0,
+    "ramp_time_s": 2.0,
+    "T_gas_peak_K": "1100 + 300*exp(-((z/span-0.6)/0.25)^2)",
+    "h_lateral": "1000 + 1500*exp(-(x/chord)/0.10)  W/m2K",
+    "h_root": 500.0,
+    "root_gas_K": 300.0,
+    "surface_ids": {
+      "0": "lateral airfoil surface",
+      "1": "root z=0 (cooled)",
+      "2": "tip z=span (hot)"
+    }
+  },
+  "solver": {
+    "method": "FEM P1 tetrahedra + Crank-Nicolson",
+    "dt_s": 0.025,
+    "frame_every_s": 0.1,
+    "nodes": 25573,
+    "tets": 124620,
+    "convergence_check_vs_coarse_mesh": {
+      "2.0": {
+        "mean_abs_diff_K": 4.442738426242297,
+        "max_abs_diff_K": 62.63634397652362,
+        "rel_L2": 0.016503256086093578
+      },
+      "5.0": {
+        "mean_abs_diff_K": 3.4887472927987973,
+        "max_abs_diff_K": 44.10471942686968,
+        "rel_L2": 0.007901990887006539
+      },
+      "10.0": {
+        "mean_abs_diff_K": 2.7628137913299886,
+        "max_abs_diff_K": 61.262238264440384,
+        "rel_L2": 0.004410029968124947
+      }
+    }
+  },
+  "files": {
+    "collocation_points.csv": 30000,
+    "surface_points.csv": 9000,
+    "initial_condition_points.csv": 5000,
+    "sensor_data.csv": 1200,
+    "validation_nodes.csv": 281303,
+    "mesh_surface_viewer.json": "surface mesh + 21 temperature frames"
+  },
+  "noise_std_K": 2.0,
+  "normalisation": {
+    "x,y,z,t": "scale each to [0,1] using bbox_xyz_m and T_end_s",
+    "T": "T_nd=(T-300)/1000",
+    "warning": "When inputs/T are scaled, rescale the PDE/BC coefficients accordingly."
+  },
+  "suggested_pinn": {
+    "hidden": [
+      128,
+      128,
+      128,
+      128
+    ],
+    "activation": "tanh (or sin / Fourier features)",
+    "optimizer": "Adam 1e-3 -> L-BFGS",
+    "loss_weights": {
+      "pde": 1,
+      "robin_bc": 10,
+      "ic": 10,
+      "data": 10
+    },
+    "inverse_task": "make k trainable; true k = 11.4"
+  }
+}
