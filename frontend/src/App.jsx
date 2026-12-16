@@ -13,7 +13,7 @@ export default function App() {
   const [twistDegrees, setTwistDegrees] = useState(38);
   const [tipTaper, setTipTaper] = useState(0.32);
   const [colormap, setColormap] = useState('inferno');
-  const [meshMode, setMeshMode] = useState('solid');
+  const [meshMode, setMeshMode] = useState('hybrid');
   const [materialMode, setMaterialMode] = useState('shader');
   const [showAxes, setShowAxes] = useState(true);
   const [autoRotate, setAutoRotate] = useState(false);
@@ -97,6 +97,7 @@ export default function App() {
             materialMode={materialMode}
             showAxes={showAxes}
             autoRotate={autoRotate}
+            isPlaying={isPlaying}
             meshInfo={meshInfo}
             onMeshLoaded={handleMeshLoaded}
           />

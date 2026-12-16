@@ -14,37 +14,37 @@ export default function AnalyticsPanel() {
         y: [18, 85, 420, 1950],
         name: 'Traditional CFD Solver (s)',
         type: 'bar',
-        marker: { color: '#f59e0b' },
+        marker: { color: '#d4a017' },
       },
       {
         x: ['10k Pts', '50k Pts', '250k Pts', '1M Pts'],
         y: [0.008, 0.012, 0.028, 0.095],
         name: 'AeroTwin PINN Inference (s)',
         type: 'bar',
-        marker: { color: '#38bdf8' },
+        marker: { color: '#13c4c2' },
       },
     ];
 
     const layout = {
       title: {
         text: 'Compute Latency: AeroTwin PINN vs. Traditional CFD (Log Scale)',
-        font: { color: '#f3f4f6', size: 15 },
+        font: { color: '#eef6f6', size: 15 },
       },
       paper_bgcolor: 'rgba(0,0,0,0)',
-      plot_bgcolor: 'rgba(10,14,23,0.6)',
+      plot_bgcolor: 'rgba(0, 0, 0, 0.65)',
       barmode: 'group',
       xaxis: {
         title: 'Mesh / Collocation Resolution',
-        color: '#9ca3af',
-        gridcolor: '#1f2937',
+        color: '#8ab0b0',
+        gridcolor: '#122c2e',
       },
       yaxis: {
         title: 'Execution Time (seconds, log)',
         type: 'log',
-        color: '#9ca3af',
-        gridcolor: '#1f2937',
+        color: '#8ab0b0',
+        gridcolor: '#122c2e',
       },
-      legend: { font: { color: '#e5e7eb' } },
+      legend: { font: { color: '#eef6f6' } },
       margin: { t: 54, r: 24, b: 54, l: 64 },
     };
 
@@ -57,6 +57,20 @@ export default function AnalyticsPanel() {
 
   return (
     <div className="analytics-container">
+      <div className="analytics-kpi-row">
+        <div className="analytics-kpi-card">
+          <div className="metric-label">PINN Speedup (1M Pts)</div>
+          <div className="metric-value">~20,500x Faster</div>
+        </div>
+        <div className="analytics-kpi-card">
+          <div className="metric-label">Target Inference Latency</div>
+          <div className="metric-value">12 ms (50k Pts)</div>
+        </div>
+        <div className="analytics-kpi-card">
+          <div className="metric-label">Physics Residual Target</div>
+          <div className="metric-value">&lt; 1.5e-4</div>
+        </div>
+      </div>
       <div className="chart-card" ref={chartRef} />
     </div>
   );
