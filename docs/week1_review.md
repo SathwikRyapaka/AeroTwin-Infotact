@@ -15,3 +15,10 @@ All four member branches were reviewed against `main` (`d0d09f3`):
 - **Backend Tests (`cd backend && pytest`):** `14 passed in 0.54s`.
 - **Root ML/Data Tests (`python -m pytest tests/ -v`):** `30 passed in 14.98s`.
 - **Release Tag:** `v0.1-foundation`
+
+## Week 1 Release Checklist
+
+- [x] All member branches (`Sathwik-Lead-&-Integration`, `Monish-Data-&-Physics`, `Aasish-PINN-ML-AI-Model`, `Anusha-Frontend-&-Visualization`) verified with zero unresolved conflicts.
+- [x] Backend FastAPI `/health` and `/blade/mesh` endpoints verified via `pytest`.
+- [x] Baseline PINN MLP, dataset loader, and normalizer unit tests verified via `pytest`.
+- [x] Annotated release tag `v0.1-foundation` created and pushed to `origin`.
