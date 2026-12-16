@@ -1,7 +1,9 @@
-import { useEffect } from 'react';
-import { Canvas, useThree } from '@react-three/fiber';
+import { useEffect, useRef } from 'react';
+import { Canvas, useThree, useFrame } from '@react-three/fiber';
 import { OrbitControls, Grid } from '@react-three/drei';
+import * as THREE from 'three';
 import TurbineBladeMesh from './TurbineBladeMesh';
+import ThermalStreamlines from './ThermalStreamlines';
 
 const COLORBAR_GRADIENTS = {
   inferno: 'linear-gradient(90deg, #0d082a, #7e1e6e, #dd513a, #fca50a, #fcffa4)',
@@ -18,16 +20,28 @@ export const CAMERA_PRESETS = {
 
 function CameraController({ presetKey, presetVersion, controlsRef }) {
   const { camera } = useThree();
+  const targetPos = useRef(new THREE.Vector3(...CAMERA_PRESETS.iso.position));
+  const isAnimating = useRef(false);
 
   useEffect(() => {
     const preset = CAMERA_PRESETS[presetKey] || CAMERA_PRESETS.iso;
-    camera.position.set(...preset.position);
-    camera.lookAt(0, 0, 0);
+    targetPos.current.set(...preset.position);
+    isAnimating.current = true;
+  }, [presetKey, presetVersion]);
+
+  useFrame((_, delta) => {
+    if (!isAnimating.current) return;
+    const step = 1 - Math.exp(-delta * 6.5);
+    camera.position.lerp(targetPos.current, step);
     if (controlsRef.current) {
-      controlsRef.current.target.set(0, 0, 0);
+      controlsRef.current.target.lerp(new THREE.Vector3(0, 0, 0), step);
       controlsRef.current.update();
     }
-  }, [presetKey, presetVersion, camera, controlsRef]);
+    if (camera.position.distanceTo(targetPos.current) < 0.02) {
+      camera.position.copy(targetPos.current);
+      isAnimating.current = false;
+    }
+  });
 
   return null;
 }
@@ -47,6 +61,7 @@ export default function Viewport3D({
   materialMode,
   showAxes,
   autoRotate,
+  isPlaying,
   meshInfo,
   onMeshLoaded,
 }) {
@@ -59,10 +74,10 @@ export default function Viewport3D({
         camera={{ position: CAMERA_PRESETS.iso.position, fov: 42 }}
         shadows
       >
-        <color attach="background" args={['#090d16']} />
-        <ambientLight intensity={0.65} />
-        <directionalLight position={[6, 8, 5]} intensity={1.4} castShadow />
-        <directionalLight position={[-5, -4, -3]} intensity={0.45} color="#38bdf8" />
+        <color attach="background" args={['#020506']} />
+        <ambientLight intensity={0.7} color="#e6f7f7" />
+        <directionalLight position={[6, 8, 5]} intensity={1.45} color="#fff7df" castShadow />
+        <directionalLight position={[-5, -4, -3]} intensity={0.65} color="#13c4c2" />
 
         <CameraController
           presetKey={cameraPreset}
@@ -85,32 +100,34 @@ export default function Viewport3D({
           onMeshLoaded={onMeshLoaded}
         />
 
+        <ThermalStreamlines isPlaying={isPlaying} inletTemp={inletTemp} />
+
         <Grid
           position={[0, -2.35, 0]}
           args={[14, 14]}
           cellSize={0.5}
           cellThickness={0.6}
-          cellColor="#1e293b"
+          cellColor="#0e2426"
           sectionSize={2}
           sectionThickness={1}
-          sectionColor="#334155"
+          sectionColor="#164245"
           fadeDistance={16}
         />
 
         <OrbitControls
           ref={controlsRef}
           enableDamping
-          dampingFactor={0.08}
+          dampingFactor={0.07}
           minDistance={2.2}
           maxDistance={12}
         />
       </Canvas>
 
       <div className="viewport-hud">
-        <div style={{ fontWeight: 600, marginBottom: 4 }}>
+        <div style={{ fontWeight: 600, marginBottom: 4, color: '#eef6f6' }}>
           3D Turbine Blade Thermal Field
         </div>
-        <div style={{ color: '#9ca3af' }}>
+        <div style={{ color: '#8ab0b0' }}>
           t = {time.toFixed(2)}s • k = {conductivity.toFixed(1)} W/m·K •{' '}
           {meshInfo.source === 'api' ? 'Mesh: /blade/mesh API' : 'Mesh: Procedural Fallback'} (
           {meshInfo.vertexCount} verts)
@@ -131,7 +148,7 @@ export default function Viewport3D({
       </div>
 
       <div className="colorbar-hud">
-        <div style={{ fontWeight: 600 }}>Temperature Distribution (K)</div>
+        <div style={{ fontWeight: 600, color: '#eef6f6' }}>Temperature Distribution (K)</div>
         <div
           className="colorbar-gradient"
           style={{ background: COLORBAR_GRADIENTS[colormap] }}

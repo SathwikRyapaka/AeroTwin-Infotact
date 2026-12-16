@@ -170,10 +170,10 @@ export default function TurbineBladeMesh({
       {showWire && (
         <mesh geometry={geometry}>
           <meshBasicMaterial
-            color="#38bdf8"
+            color="#13c4c2"
             wireframe
             transparent
-            opacity={meshMode === 'wireframe' ? 0.85 : 0.24}
+            opacity={meshMode === 'wireframe' ? 0.85 : 0.16}
           />
         </mesh>
       )}

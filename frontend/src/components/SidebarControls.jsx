@@ -28,6 +28,10 @@ export default function SidebarControls({
     inletTemp - 45 + Math.min(1, time / 10) * 85
   );
 
+  const sliderStyle = (val, min, max) => ({
+    '--slider-pct': `${Math.max(0, Math.min(100, ((val - min) / (max - min)) * 100))}%`,
+  });
+
   return (
     <aside className="sidebar">
       <section className="control-section">
@@ -47,11 +51,12 @@ export default function SidebarControls({
             max={10}
             step={0.05}
             value={time}
+            style={sliderStyle(time, 0, 10)}
             onChange={(e) => onTimeChange(parseFloat(e.target.value))}
           />
         </div>
 
-        <button type="button" className="btn" onClick={onTogglePlay}>
+        <button type="button" className="btn btn-primary" onClick={onTogglePlay}>
           {isPlaying ? <Pause size={14} /> : <Play size={14} />}
           {isPlaying ? 'Pause Propagation' : 'Play 10s Heat Propagation'}
         </button>
@@ -74,6 +79,7 @@ export default function SidebarControls({
             max={1600}
             step={10}
             value={inletTemp}
+            style={sliderStyle(inletTemp, 700, 1600)}
             onChange={(e) => onInletTempChange(parseFloat(e.target.value))}
           />
         </div>
@@ -89,6 +95,7 @@ export default function SidebarControls({
             max={80}
             step={0.5}
             value={conductivity}
+            style={sliderStyle(conductivity, 10, 80)}
             onChange={(e) => onConductivityChange(parseFloat(e.target.value))}
           />
         </div>
@@ -111,6 +118,7 @@ export default function SidebarControls({
             max={75}
             step={1}
             value={twistDegrees}
+            style={sliderStyle(twistDegrees, 0, 75)}
             onChange={(e) => onTwistDegreesChange(parseFloat(e.target.value))}
           />
         </div>
@@ -126,6 +134,7 @@ export default function SidebarControls({
             max={0.6}
             step={0.02}
             value={tipTaper}
+            style={sliderStyle(tipTaper, 0, 0.6)}
             onChange={(e) => onTipTaperChange(parseFloat(e.target.value))}
           />
         </div>
