@@ -4,6 +4,7 @@ export const COLORMAP_IDS = {
   inferno: 0,
   thermal: 1,
   viridis: 2,
+  coolwarm: 3,
 };
 
 export const thermalVertexShader = /* glsl */ `
@@ -48,6 +49,15 @@ export const thermalFragmentShader = /* glsl */ `
     return vec3(r, g, b);
   }
 
+  vec3 sampleCoolwarm(float t) {
+    if (t < 0.5) {
+      float s = t * 2.0;
+      return vec3(0.23 + 0.64 * s, 0.30 + 0.57 * s, 0.75 + 0.12 * s);
+    }
+    float s = (t - 0.5) * 2.0;
+    return vec3(0.87 - 0.16 * s, 0.87 - 0.85 * s, 0.87 - 0.72 * s);
+  }
+
   void main() {
     float denom = max(1e-5, uMaxTemp - uMinTemp);
     float normT = clamp((vTemperature - uMinTemp) / denom, 0.0, 1.0);
@@ -57,6 +67,8 @@ export const thermalFragmentShader = /* glsl */ `
       baseColor = sampleThermal(normT);
     } else if (uColormap == 2) {
       baseColor = sampleViridis(normT);
+    } else if (uColormap == 3) {
+      baseColor = sampleCoolwarm(normT);
     } else {
       baseColor = sampleInferno(normT);
     }

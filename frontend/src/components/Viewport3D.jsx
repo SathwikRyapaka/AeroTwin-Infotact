@@ -4,12 +4,7 @@ import { OrbitControls, Grid } from '@react-three/drei';
 import * as THREE from 'three';
 import TurbineBladeMesh from './TurbineBladeMesh';
 import ThermalStreamlines from './ThermalStreamlines';
-
-const COLORBAR_GRADIENTS = {
-  inferno: 'linear-gradient(90deg, #0d082a, #7e1e6e, #dd513a, #fca50a, #fcffa4)',
-  thermal: 'linear-gradient(90deg, #0033ff, #00ccff, #ff4400, #ffee00)',
-  viridis: 'linear-gradient(90deg, #440154, #31688e, #35b779, #fde725)',
-};
+import ColorScaleLegend from './ColorScaleLegend';
 
 export const CAMERA_PRESETS = {
   iso: { label: 'Isometric', position: [4.2, 2.4, 4.8] },
@@ -147,18 +142,7 @@ export default function Viewport3D({
         ))}
       </div>
 
-      <div className="colorbar-hud">
-        <div style={{ fontWeight: 600, color: '#eef6f6' }}>Temperature Distribution (K)</div>
-        <div
-          className="colorbar-gradient"
-          style={{ background: COLORBAR_GRADIENTS[colormap] }}
-        />
-        <div className="colorbar-labels">
-          <span>{minTemp} K</span>
-          <span>{Math.round((minTemp + maxTemp) / 2)} K</span>
-          <span>{maxTemp} K</span>
-        </div>
-      </div>
+      <ColorScaleLegend colormap={colormap} minTemp={minTemp} maxTemp={maxTemp} />
     </div>
   );
 }

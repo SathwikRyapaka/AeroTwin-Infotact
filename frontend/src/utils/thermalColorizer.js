@@ -11,6 +11,14 @@ export function sampleColormap(t, colormap = 'inferno') {
     const b = Math.min(1, Math.max(0, 0.329 + 0.45 * Math.sin(clamped * Math.PI) - 0.2 * clamped));
     return [r, g, b];
   }
+  if (colormap === 'coolwarm') {
+    if (clamped < 0.5) {
+      const s = clamped * 2.0;
+      return [0.23 + 0.64 * s, 0.3 + 0.57 * s, 0.75 + 0.12 * s];
+    }
+    const s = (clamped - 0.5) * 2.0;
+    return [0.87 - 0.16 * s, 0.87 - 0.85 * s, 0.87 - 0.72 * s];
+  }
   if (colormap === 'thermal') {
     const r = Math.min(1, Math.max(0, clamped * 1.6 - 0.2));
     const g = Math.min(1, Math.max(0, Math.sin(clamped * Math.PI) * 0.85));
