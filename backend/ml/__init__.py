@@ -1,5 +1,6 @@
-"""Backend ML service and hyperparameter configuration package."""
+"""Backend ML service, artifact tracking, and hyperparameter configuration package."""
 
+from ml.artifact_tracker import ArtifactTracker
 from ml.config_loader import (
     DEFAULT_CONFIG_PATH,
     HyperparameterConfig,
@@ -9,6 +10,7 @@ from ml.config_loader import (
 from ml.pinn_service import PINNService, resolve_device
 
 __all__ = [
+    "ArtifactTracker",
     "DEFAULT_CONFIG_PATH",
     "HyperparameterConfig",
     "LossWeights",
