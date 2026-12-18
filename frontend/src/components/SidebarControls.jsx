@@ -145,8 +145,9 @@ export default function SidebarControls({
           </div>
           <select value={colormap} onChange={(e) => onColormapChange(e.target.value)}>
             <option value="inferno">Inferno (High Contrast)</option>
-            <option value="thermal">Thermal (Blue → Red → Yellow)</option>
             <option value="viridis">Viridis (Perceptual)</option>
+            <option value="coolwarm">Coolwarm (Diverging)</option>
+            <option value="thermal">Thermal (Blue → Red → Yellow)</option>
           </select>
         </div>
 
