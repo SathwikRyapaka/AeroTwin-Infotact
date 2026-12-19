@@ -24,6 +24,8 @@ export default function App() {
     vertexCount: 0,
     faceCount: 0,
   });
+  const [hoverProbe, setHoverProbe] = useState(null);
+  const [pinnedProbe, setPinnedProbe] = useState(null);
 
   const controlsRef = useRef(null);
 
@@ -99,6 +101,11 @@ export default function App() {
             autoRotate={autoRotate}
             isPlaying={isPlaying}
             meshInfo={meshInfo}
+            hoverProbe={hoverProbe}
+            pinnedProbe={pinnedProbe}
+            onProbeHover={setHoverProbe}
+            onProbePin={setPinnedProbe}
+            onClearPin={() => setPinnedProbe(null)}
             onMeshLoaded={handleMeshLoaded}
           />
         ) : (

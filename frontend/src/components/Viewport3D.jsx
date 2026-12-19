@@ -58,6 +58,11 @@ export default function Viewport3D({
   autoRotate,
   isPlaying,
   meshInfo,
+  hoverProbe,
+  pinnedProbe,
+  onProbeHover,
+  onProbePin,
+  onClearPin,
   onMeshLoaded,
 }) {
   const minTemp = Math.round(inletTemp * 0.45);
@@ -92,6 +97,10 @@ export default function Viewport3D({
           meshMode={meshMode}
           materialMode={materialMode}
           autoRotate={autoRotate}
+          hoverProbe={hoverProbe}
+          pinnedProbe={pinnedProbe}
+          onProbeHover={onProbeHover}
+          onProbePin={onProbePin}
           onMeshLoaded={onMeshLoaded}
         />
 
@@ -140,6 +149,47 @@ export default function Viewport3D({
             {preset.label}
           </button>
         ))}
+      </div>
+
+      <div className="probe-hud" role="region" aria-label="Coordinate and temperature probe">
+        <div className="probe-header">
+          <span style={{ fontWeight: 600, color: '#eef6f6' }}>
+            3D Surface Probe (x, y, z, T)
+          </span>
+          {pinnedProbe && (
+            <button type="button" className="btn btn-sm" onClick={onClearPin}>
+              Clear Pin
+            </button>
+          )}
+        </div>
+
+        {pinnedProbe ? (
+          <div className="probe-row">
+            <span className="probe-tag probe-tag-pin">PINNED</span>
+            <span>
+              ({pinnedProbe.x.toFixed(3)}, {pinnedProbe.y.toFixed(3)}, {pinnedProbe.z.toFixed(3)}) m
+            </span>
+            <strong style={{ color: '#f0c243' }}>
+              {pinnedProbe.temperatureK.toFixed(1)} K ({(pinnedProbe.temperatureK - 273.15).toFixed(1)} °C)
+            </strong>
+          </div>
+        ) : null}
+
+        {hoverProbe ? (
+          <div className="probe-row">
+            <span className="probe-tag probe-tag-hover">HOVER</span>
+            <span>
+              ({hoverProbe.x.toFixed(3)}, {hoverProbe.y.toFixed(3)}, {hoverProbe.z.toFixed(3)}) m
+            </span>
+            <strong style={{ color: '#13c4c2' }}>
+              {hoverProbe.temperatureK.toFixed(1)} K ({(hoverProbe.temperatureK - 273.15).toFixed(1)} °C)
+            </strong>
+          </div>
+        ) : (
+          <div style={{ color: '#8ab0b0', fontSize: 11 }}>
+            Hover over the blade to inspect (x, y, z, T), or click to pin a point.
+          </div>
+        )}
       </div>
 
       <ColorScaleLegend colormap={colormap} minTemp={minTemp} maxTemp={maxTemp} />
