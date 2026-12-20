@@ -88,3 +88,41 @@ def test_blade_mesh_5000_plus_vertices_json_serialization(client: TestClient):
     assert payload["vertex_count"] == len(payload["vertices"])
     assert payload["face_count"] == len(payload["indices"])
     assert elapsed_s < 1.0
+
+
+def test_predict_endpoint_batch_contract(client: TestClient, sample_coordinates, sample_time_steps):
+    response = client.post(
+        "/predict",
+        json={
+            "coordinates": sample_coordinates,
+            "time_steps": sample_time_steps,
+            "compute_residual": True,
+        },
+    )
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["num_coordinates"] == len(sample_coordinates)
+    assert payload["time_steps"] == sample_time_steps
+    assert len(payload["fields"]) == len(sample_time_steps)
+    for field in payload["fields"]:
+        assert len(field["temperatures_k"]) == len(sample_coordinates)
+        assert field["min_temp_k"] <= field["max_temp_k"]
+    assert payload["inference_time_ms"] >= 0.0
+    assert payload["pde_residual"] is not None and payload["pde_residual"] >= 0.0
+
+
+def test_predict_endpoint_rejects_negative_time_step(client: TestClient, sample_coordinates):
+    response = client.post(
+        "/predict",
+        json={"coordinates": sample_coordinates, "time_steps": [-1.0]},
+    )
+    assert response.status_code == 422
+    assert response.json()["error"] == "ValidationError"
+
+
+def test_predict_status_endpoint(client: TestClient):
+    response = client.get("/predict/status")
+    assert response.status_code == 200
+    payload = response.json()
+    assert "model_version" in payload
+    assert "hyperparameters" in payload

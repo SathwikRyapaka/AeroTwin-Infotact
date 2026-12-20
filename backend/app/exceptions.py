@@ -5,6 +5,7 @@ import logging
 from typing import Any
 
 from fastapi import FastAPI, Request, status
+from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -62,7 +63,11 @@ def register_exception_handlers(app: FastAPI) -> None:
         logger.warning("Validation error on %s: %s", request.url.path, exc.errors())
         return JSONResponse(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            content=_error_payload("ValidationError", exc.errors(), request.url.path),
+            content=_error_payload(
+                "ValidationError",
+                jsonable_encoder(exc.errors()),
+                request.url.path,
+            ),
         )
 
     @app.exception_handler(StarletteHTTPException)
