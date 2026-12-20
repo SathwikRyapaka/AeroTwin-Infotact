@@ -26,7 +26,7 @@ export default function ColorScaleLegend({ colormap = 'inferno', minTemp, maxTem
   return (
     <div className="colorbar-hud" role="region" aria-label="Scientific temperature color scale">
       <div className="colorbar-header">
-        <span style={{ fontWeight: 600, color: '#eef6f6' }}>Temperature Field (K)</span>
+        <span style={{ fontWeight: 600, color: '#f4ebd0' }}>Temperature Field (K)</span>
         <span className="colorbar-badge">{meta.label}</span>
       </div>
 

@@ -1,8 +1,21 @@
-import { Flame, Box, BarChart3, RotateCcw } from 'lucide-react';
+import { useState } from 'react';
+import { Flame, Box, BarChart3, RotateCcw, Sparkles, Menu, X } from 'lucide-react';
 
-export default function Header({ activeView, onViewChange, onResetCamera }) {
+export default function Header({
+  activeView,
+  onViewChange,
+  onResetCamera,
+  isScrolled = false,
+}) {
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  const handleNav = (view) => {
+    onViewChange(view);
+    setMobileOpen(false);
+  };
+
   return (
-    <header className="app-header">
+    <header className={`app-header ${isScrolled ? 'header-scrolled' : ''}`}>
       <div className="header-brand">
         <div className="brand-icon">
           <Flame size={20} />
@@ -15,7 +28,16 @@ export default function Header({ activeView, onViewChange, onResetCamera }) {
         </div>
       </div>
 
-      <div className="header-actions">
+      <button
+        type="button"
+        className="btn btn-sm mobile-menu-btn"
+        aria-label="Toggle navigation menu"
+        onClick={() => setMobileOpen((o) => !o)}
+      >
+        {mobileOpen ? <X size={16} /> : <Menu size={16} />}
+      </button>
+
+      <div className={`header-actions ${mobileOpen ? 'header-actions-open' : ''}`}>
         <span className="status-pill">
           <span className="status-dot" />
           PINN Solver Ready
@@ -23,24 +45,40 @@ export default function Header({ activeView, onViewChange, onResetCamera }) {
 
         <button
           type="button"
+          className={`btn ${activeView === 'showcase' ? 'btn-active' : ''}`}
+          onClick={() => handleNav('showcase')}
+        >
+          <Sparkles size={14} />
+          Windrose Showcase
+        </button>
+
+        <button
+          type="button"
           className={`btn ${activeView === 'viewport' ? 'btn-active' : ''}`}
-          onClick={() => onViewChange('viewport')}
+          onClick={() => handleNav('viewport')}
         >
           <Box size={14} />
-          3D Viewport
+          3D Studio
         </button>
 
         <button
           type="button"
           className={`btn ${activeView === 'analytics' ? 'btn-active' : ''}`}
-          onClick={() => onViewChange('analytics')}
+          onClick={() => handleNav('analytics')}
         >
           <BarChart3 size={14} />
           CFD Benchmarks
         </button>
 
         {activeView === 'viewport' && (
-          <button type="button" className="btn" onClick={onResetCamera}>
+          <button
+            type="button"
+            className="btn"
+            onClick={() => {
+              onResetCamera();
+              setMobileOpen(false);
+            }}
+          >
             <RotateCcw size={14} />
             Reset Camera
           </button>

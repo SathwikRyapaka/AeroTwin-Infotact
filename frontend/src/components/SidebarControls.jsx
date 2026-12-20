@@ -1,4 +1,5 @@
 import { Play, Pause, Sliders, Eye, Activity } from 'lucide-react';
+import { THERMAL_PRESETS } from '../utils/thermalPresets';
 
 export default function SidebarControls({
   time,
@@ -15,6 +16,8 @@ export default function SidebarControls({
   onTipTaperChange,
   colormap,
   onColormapChange,
+  thermalPreset,
+  onThermalPresetChange,
   meshMode,
   onMeshModeChange,
   materialMode,
@@ -148,6 +151,22 @@ export default function SidebarControls({
             <option value="viridis">Viridis (Perceptual)</option>
             <option value="coolwarm">Coolwarm (Diverging)</option>
             <option value="thermal">Thermal (Blue → Red → Yellow)</option>
+          </select>
+        </div>
+
+        <div className="control-group">
+          <div className="control-label">
+            <span>Mock Thermal Gradient</span>
+          </div>
+          <select
+            value={thermalPreset}
+            onChange={(e) => onThermalPresetChange(e.target.value)}
+          >
+            {THERMAL_PRESETS.map((preset) => (
+              <option key={preset.id} value={preset.id}>
+                {preset.label}
+              </option>
+            ))}
           </select>
         </div>
 
