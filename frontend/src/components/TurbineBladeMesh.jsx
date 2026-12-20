@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { createParametricTurbineBladeGeometry } from '../utils/turbineGeometry';
 import { loadBladeMesh } from '../utils/bladeMeshLoader';
 import { applyVertexThermalColors } from '../utils/thermalColorizer';
+import { generatePresetTemperatures } from '../utils/thermalPresets';
 import {
   COLORMAP_IDS,
   thermalVertexShader,
@@ -54,6 +55,7 @@ export default function TurbineBladeMesh({
   materialMode,
   autoRotate,
   temperatures = null,
+  thermalPreset = 'parametric',
   hoverProbe = null,
   pinnedProbe = null,
   onProbeHover,
@@ -114,8 +116,16 @@ export default function TurbineBladeMesh({
   }, [geometry]);
 
   useEffect(() => {
+    const resolvedTemps =
+      temperatures ||
+      generatePresetTemperatures(thermalPreset, geometry, {
+        time,
+        inletTemp,
+        conductivity,
+      });
+
     const { minTemp, maxTemp } = applyVertexThermalColors(geometry, {
-      temperatures,
+      temperatures: resolvedTemps,
       time,
       inletTemp,
       conductivity,
@@ -128,7 +138,7 @@ export default function TurbineBladeMesh({
       shaderRef.current.uniforms.uColormap.value =
         COLORMAP_IDS[colormap] ?? COLORMAP_IDS.inferno;
     }
-  }, [geometry, temperatures, time, inletTemp, conductivity, colormap]);
+  }, [geometry, temperatures, thermalPreset, time, inletTemp, conductivity, colormap]);
 
   useFrame((_, delta) => {
     if (autoRotate && groupRef.current) {

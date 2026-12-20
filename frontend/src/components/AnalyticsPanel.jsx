@@ -28,23 +28,23 @@ export default function AnalyticsPanel() {
     const layout = {
       title: {
         text: 'Compute Latency: AeroTwin PINN vs. Traditional CFD (Log Scale)',
-        font: { color: '#eef6f6', size: 15 },
+        font: { color: '#f4ebd0', size: 15 },
       },
       paper_bgcolor: 'rgba(0,0,0,0)',
-      plot_bgcolor: 'rgba(0, 0, 0, 0.65)',
+      plot_bgcolor: 'rgba(0, 0, 0, 0.72)',
       barmode: 'group',
       xaxis: {
         title: 'Mesh / Collocation Resolution',
-        color: '#8ab0b0',
-        gridcolor: '#122c2e',
+        color: '#a5aaa8',
+        gridcolor: '#003d3b',
       },
       yaxis: {
         title: 'Execution Time (seconds, log)',
         type: 'log',
-        color: '#8ab0b0',
-        gridcolor: '#122c2e',
+        color: '#a5aaa8',
+        gridcolor: '#003d3b',
       },
-      legend: { font: { color: '#eef6f6' } },
+      legend: { font: { color: '#f4ebd0' } },
       margin: { t: 54, r: 24, b: 54, l: 64 },
     };
 

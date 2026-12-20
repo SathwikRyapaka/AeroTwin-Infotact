@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import TurbineBladeMesh from './TurbineBladeMesh';
 import ThermalStreamlines from './ThermalStreamlines';
 import ColorScaleLegend from './ColorScaleLegend';
+import WindroseCompass from './WindroseCompass';
 
 export const CAMERA_PRESETS = {
   iso: { label: 'Isometric', position: [4.2, 2.4, 4.8] },
@@ -12,6 +13,24 @@ export const CAMERA_PRESETS = {
   top: { label: 'Top', position: [0, 6.5, 0.01] },
   side: { label: 'Side', position: [6.2, 0.3, 0] },
 };
+
+function MouseParallaxRig({ offsetX = 0, children }) {
+  const rigRef = useRef(null);
+
+  useFrame((state, delta) => {
+    if (!rigRef.current) return;
+    const targetRotY = state.pointer.x * 0.08;
+    const targetRotX = -state.pointer.y * 0.05;
+    rigRef.current.rotation.y = THREE.MathUtils.lerp(rigRef.current.rotation.y, targetRotY, delta * 3);
+    rigRef.current.rotation.x = THREE.MathUtils.lerp(rigRef.current.rotation.x, targetRotX, delta * 3);
+  });
+
+  return (
+    <group ref={rigRef} position={[offsetX, 0, 0]}>
+      {children}
+    </group>
+  );
+}
 
 function CameraController({ presetKey, presetVersion, controlsRef }) {
   const { camera } = useThree();
@@ -52,6 +71,7 @@ export default function Viewport3D({
   twistDegrees,
   tipTaper,
   colormap,
+  thermalPreset = 'parametric',
   meshMode,
   materialMode,
   showAxes,
@@ -64,6 +84,7 @@ export default function Viewport3D({
   onProbePin,
   onClearPin,
   onMeshLoaded,
+  compactHud = false,
 }) {
   const minTemp = Math.round(inletTemp * 0.45);
   const maxTemp = Math.round(inletTemp + 40);
@@ -87,24 +108,27 @@ export default function Viewport3D({
 
         {showAxes && <axesHelper args={[2.5]} />}
 
-        <TurbineBladeMesh
-          time={time}
-          inletTemp={inletTemp}
-          conductivity={conductivity}
-          twistDegrees={twistDegrees}
-          tipTaper={tipTaper}
-          colormap={colormap}
-          meshMode={meshMode}
-          materialMode={materialMode}
-          autoRotate={autoRotate}
-          hoverProbe={hoverProbe}
-          pinnedProbe={pinnedProbe}
-          onProbeHover={onProbeHover}
-          onProbePin={onProbePin}
-          onMeshLoaded={onMeshLoaded}
-        />
+        <MouseParallaxRig offsetX={compactHud ? 1.35 : 0}>
+          <TurbineBladeMesh
+            time={time}
+            inletTemp={inletTemp}
+            conductivity={conductivity}
+            twistDegrees={twistDegrees}
+            tipTaper={tipTaper}
+            colormap={colormap}
+            thermalPreset={thermalPreset}
+            meshMode={meshMode}
+            materialMode={materialMode}
+            autoRotate={autoRotate}
+            hoverProbe={hoverProbe}
+            pinnedProbe={pinnedProbe}
+            onProbeHover={onProbeHover}
+            onProbePin={onProbePin}
+            onMeshLoaded={onMeshLoaded}
+          />
 
-        <ThermalStreamlines isPlaying={isPlaying} inletTemp={inletTemp} />
+          <ThermalStreamlines isPlaying={isPlaying} inletTemp={inletTemp} />
+        </MouseParallaxRig>
 
         <Grid
           position={[0, -2.35, 0]}
@@ -127,72 +151,83 @@ export default function Viewport3D({
         />
       </Canvas>
 
-      <div className="viewport-hud">
-        <div style={{ fontWeight: 600, marginBottom: 4, color: '#eef6f6' }}>
-          3D Turbine Blade Thermal Field
-        </div>
-        <div style={{ color: '#8ab0b0' }}>
-          t = {time.toFixed(2)}s • k = {conductivity.toFixed(1)} W/m·K •{' '}
-          {meshInfo.source === 'api' ? 'Mesh: /blade/mesh API' : 'Mesh: Procedural Fallback'} (
-          {meshInfo.vertexCount} verts)
-        </div>
-      </div>
-
-      <div className="camera-presets-hud">
-        {Object.entries(CAMERA_PRESETS).map(([key, preset]) => (
-          <button
-            key={key}
-            type="button"
-            className={`btn btn-sm ${cameraPreset === key ? 'btn-active' : ''}`}
-            onClick={() => onSelectPreset(key)}
-          >
-            {preset.label}
-          </button>
-        ))}
-      </div>
-
-      <div className="probe-hud" role="region" aria-label="Coordinate and temperature probe">
-        <div className="probe-header">
-          <span style={{ fontWeight: 600, color: '#eef6f6' }}>
-            3D Surface Probe (x, y, z, T)
-          </span>
-          {pinnedProbe && (
-            <button type="button" className="btn btn-sm" onClick={onClearPin}>
-              Clear Pin
-            </button>
-          )}
-        </div>
-
-        {pinnedProbe ? (
-          <div className="probe-row">
-            <span className="probe-tag probe-tag-pin">PINNED</span>
-            <span>
-              ({pinnedProbe.x.toFixed(3)}, {pinnedProbe.y.toFixed(3)}, {pinnedProbe.z.toFixed(3)}) m
-            </span>
-            <strong style={{ color: '#f0c243' }}>
-              {pinnedProbe.temperatureK.toFixed(1)} K ({(pinnedProbe.temperatureK - 273.15).toFixed(1)} °C)
-            </strong>
+      {!compactHud && (
+        <>
+          <div className="viewport-hud">
+            <div style={{ fontWeight: 600, marginBottom: 4, color: '#f4ebd0' }}>
+              3D Turbine Blade Thermal Field
+            </div>
+            <div style={{ color: '#a5aaa8' }}>
+              t = {time.toFixed(2)}s • k = {conductivity.toFixed(1)} W/m·K •{' '}
+              {meshInfo.source === 'api' ? 'Mesh: /blade/mesh API' : 'Mesh: Procedural Fallback'} (
+              {meshInfo.vertexCount} verts)
+            </div>
           </div>
-        ) : null}
 
-        {hoverProbe ? (
-          <div className="probe-row">
-            <span className="probe-tag probe-tag-hover">HOVER</span>
-            <span>
-              ({hoverProbe.x.toFixed(3)}, {hoverProbe.y.toFixed(3)}, {hoverProbe.z.toFixed(3)}) m
-            </span>
-            <strong style={{ color: '#13c4c2' }}>
-              {hoverProbe.temperatureK.toFixed(1)} K ({(hoverProbe.temperatureK - 273.15).toFixed(1)} °C)
-            </strong>
+          <div className="camera-presets-hud">
+            {Object.entries(CAMERA_PRESETS).map(([key, preset]) => (
+              <button
+                key={key}
+                type="button"
+                className={`btn btn-sm ${cameraPreset === key ? 'btn-active' : ''}`}
+                onClick={() => onSelectPreset(key)}
+              >
+                {preset.label}
+              </button>
+            ))}
           </div>
-        ) : (
-          <div style={{ color: '#8ab0b0', fontSize: 11 }}>
-            Hover over the blade to inspect (x, y, z, T), or click to pin a point.
-          </div>
-        )}
-      </div>
 
-      <ColorScaleLegend colormap={colormap} minTemp={minTemp} maxTemp={maxTemp} />
+          <WindroseCompass
+            activePreset={cameraPreset}
+            inletTemp={inletTemp}
+            time={time}
+            onSelectPreset={onSelectPreset}
+          />
+
+          <div className="probe-hud" role="region" aria-label="Coordinate and temperature probe">
+            <div className="probe-header">
+              <span style={{ fontWeight: 600, color: '#f4ebd0' }}>
+                3D Surface Probe (x, y, z, T)
+              </span>
+              {pinnedProbe && (
+                <button type="button" className="btn btn-sm" onClick={onClearPin}>
+                  Clear Pin
+                </button>
+              )}
+            </div>
+
+            {pinnedProbe ? (
+              <div className="probe-row">
+                <span className="probe-tag probe-tag-pin">PINNED</span>
+                <span>
+                  ({pinnedProbe.x.toFixed(3)}, {pinnedProbe.y.toFixed(3)}, {pinnedProbe.z.toFixed(3)}) m
+                </span>
+                <strong style={{ color: '#d4a017' }}>
+                  {pinnedProbe.temperatureK.toFixed(1)} K ({(pinnedProbe.temperatureK - 273.15).toFixed(1)} °C)
+                </strong>
+              </div>
+            ) : null}
+
+            {hoverProbe ? (
+              <div className="probe-row">
+                <span className="probe-tag probe-tag-hover">HOVER</span>
+                <span>
+                  ({hoverProbe.x.toFixed(3)}, {hoverProbe.y.toFixed(3)}, {hoverProbe.z.toFixed(3)}) m
+                </span>
+                <strong style={{ color: '#13c4c2' }}>
+                  {hoverProbe.temperatureK.toFixed(1)} K ({(hoverProbe.temperatureK - 273.15).toFixed(1)} °C)
+                </strong>
+              </div>
+            ) : (
+              <div style={{ color: '#a5aaa8', fontSize: 11 }}>
+                Hover over the blade to inspect (x, y, z, T), or click to pin a point.
+              </div>
+            )}
+          </div>
+
+          <ColorScaleLegend colormap={colormap} minTemp={minTemp} maxTemp={maxTemp} />
+        </>
+      )}
     </div>
   );
 }
