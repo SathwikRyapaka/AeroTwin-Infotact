@@ -43,6 +43,10 @@ class ThermalPredictionRequest(BaseModel):
         gt=0.0,
         description="Material thermal conductivity k in W/(m*K).",
     )
+    compute_residual: bool = Field(
+        default=False,
+        description="Whether to evaluate mean absolute PDE residual alongside predictions.",
+    )
 
     @field_validator("time_steps")
     @classmethod
@@ -72,8 +76,8 @@ class TimeStepPrediction(BaseModel):
         min_length=1,
         description="Predicted temperatures (Kelvin) aligned with request coordinates.",
     )
-    min_temp_k: float = Field(..., gt=0.0, description="Minimum predicted temperature (K)")
-    max_temp_k: float = Field(..., gt=0.0, description="Maximum predicted temperature (K)")
+    min_temp_k: float = Field(..., description="Minimum predicted temperature (K)")
+    max_temp_k: float = Field(..., description="Maximum predicted temperature (K)")
 
 
 class ThermalPredictionResponse(BaseModel):

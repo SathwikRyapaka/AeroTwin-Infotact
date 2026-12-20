@@ -8,7 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.config import settings
 from app.exceptions import register_exception_handlers
 from app.logging_config import setup_logging
-from app.routers import blade_router
+from app.routers import blade_router, predict_router
 from app.schemas import HealthResponse
 
 logger = setup_logging(settings.log_level)
@@ -29,6 +29,7 @@ app.add_middleware(
 
 register_exception_handlers(app)
 app.include_router(blade_router)
+app.include_router(predict_router)
 
 
 @app.middleware("http")

@@ -10,6 +10,7 @@ _REPO_ROOT = Path(__file__).resolve().parents[2]
 if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
+from models.derivatives import compute_pde_residual  # noqa: E402
 from models.pinn_model import PINN  # noqa: E402
 from ml.config_loader import HyperparameterConfig, load_hyperparameters  # noqa: E402
 
@@ -74,11 +75,12 @@ class PINNService:
         )
         return path
 
-    @torch.no_grad()
     def predict(
         self,
         coordinates: Sequence[Sequence[float]],
         time_steps: Sequence[float],
+        compute_residual: bool = False,
+        alpha: float = 3.1998652688307863e-06,
     ) -> Dict[str, Any]:
         """Evaluate scalar temperature predictions across (x, y, z) coordinates and time steps."""
         if not coordinates or not time_steps:
@@ -89,10 +91,18 @@ class PINNService:
         num_coords = coords_tensor.shape[0]
 
         fields: List[Dict[str, Any]] = []
+        residual_acc = 0.0
+
         for t in time_steps:
             t_col = torch.full((num_coords, 1), float(t), dtype=torch.float32, device=self.device)
             inputs = torch.cat([coords_tensor, t_col], dim=1)
-            temps = self.model(inputs).squeeze(-1).cpu().tolist()
+            with torch.no_grad():
+                temps = self.model(inputs).squeeze(-1).cpu().tolist()
+
+            if compute_residual:
+                res = compute_pde_residual(self.model, inputs, alpha=alpha, create_graph=False)
+                residual_acc += float(res.abs().mean().item())
+
             fields.append(
                 {
                     "t": float(t),
@@ -103,13 +113,16 @@ class PINNService:
             )
 
         elapsed_ms = (time.perf_counter() - start) * 1000.0
-        return {
+        result: Dict[str, Any] = {
             "model_version": self.model_version,
             "num_coordinates": num_coords,
             "time_steps": [float(t) for t in time_steps],
             "fields": fields,
             "inference_time_ms": round(elapsed_ms, 3),
         }
+        if compute_residual:
+            result["pde_residual"] = round(residual_acc / len(time_steps), 8)
+        return result
 
     def get_status(self) -> Dict[str, Any]:
         """Return active model metadata, device, parameter count, and hyperparameters."""
