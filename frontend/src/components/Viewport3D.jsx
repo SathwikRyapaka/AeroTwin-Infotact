@@ -9,9 +9,10 @@ import WindroseCompass from './WindroseCompass';
 
 export const CAMERA_PRESETS = {
   iso: { label: 'Isometric', position: [4.2, 2.4, 4.8] },
-  front: { label: 'Front', position: [0, 0.3, 6.2] },
-  top: { label: 'Top', position: [0, 6.5, 0.01] },
-  side: { label: 'Side', position: [6.2, 0.3, 0] },
+  leading_edge: { label: 'Leading Edge', position: [-4.8, 0.2, 1.4] },
+  trailing_edge: { label: 'Trailing Edge', position: [4.8, 0.2, -1.4] },
+  top_span: { label: 'Top Span', position: [0, 6.2, 0.4] },
+  root_section: { label: 'Root Cross-Section', position: [0, -5.2, 1.2] },
 };
 
 function MouseParallaxRig({ offsetX = 0, children }) {

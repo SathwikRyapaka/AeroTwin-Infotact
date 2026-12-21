@@ -1,12 +1,12 @@
 const SECTORS = [
-  { angle: 0, label: 'N', preset: 'front', weight: 0.92 },
+  { angle: 0, label: 'N', preset: 'top_span', weight: 0.92 },
   { angle: 45, label: 'NE', preset: 'iso', weight: 0.78 },
-  { angle: 90, label: 'E', preset: 'side', weight: 0.64 },
+  { angle: 90, label: 'E', preset: 'trailing_edge', weight: 0.64 },
   { angle: 135, label: 'SE', preset: 'iso', weight: 0.48 },
-  { angle: 180, label: 'S', preset: 'front', weight: 0.42 },
+  { angle: 180, label: 'S', preset: 'root_section', weight: 0.42 },
   { angle: 225, label: 'SW', preset: 'iso', weight: 0.56 },
-  { angle: 270, label: 'W', preset: 'side', weight: 0.74 },
-  { angle: 315, label: 'NW', preset: 'top', weight: 0.86 },
+  { angle: 270, label: 'W', preset: 'leading_edge', weight: 0.74 },
+  { angle: 315, label: 'NW', preset: 'top_span', weight: 0.86 },
 ];
 
 export default function WindroseCompass({
@@ -16,12 +16,14 @@ export default function WindroseCompass({
   onSelectPreset,
 }) {
   const headingDeg =
-    activePreset === 'front'
+    activePreset === 'top_span'
       ? 0
-      : activePreset === 'side'
+      : activePreset === 'trailing_edge'
       ? 90
-      : activePreset === 'top'
-      ? 315
+      : activePreset === 'root_section'
+      ? 180
+      : activePreset === 'leading_edge'
+      ? 270
       : 45;
 
   const flowIntensity = Math.min(1, 0.4 + ((inletTemp - 700) / 900) * 0.6);
