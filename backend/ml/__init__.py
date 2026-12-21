@@ -1,4 +1,4 @@
-"""Backend ML service, artifact tracking, and hyperparameter configuration package."""
+"""Backend ML service, artifact tracking, training logger, and config package."""
 
 from ml.artifact_tracker import ArtifactTracker
 from ml.config_loader import (
@@ -8,6 +8,7 @@ from ml.config_loader import (
     load_hyperparameters,
 )
 from ml.pinn_service import PINNService, resolve_device
+from ml.training_logger import TrainingRunLogger
 
 __all__ = [
     "ArtifactTracker",
@@ -15,6 +16,7 @@ __all__ = [
     "HyperparameterConfig",
     "LossWeights",
     "PINNService",
+    "TrainingRunLogger",
     "load_hyperparameters",
     "resolve_device",
 ]

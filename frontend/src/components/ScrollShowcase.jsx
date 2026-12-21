@@ -32,7 +32,7 @@ const CHAPTERS = [
     titleAccent: 'Thermal Stress',
     body: 'Instead of black-box interpolation, AeroTwin embeds ∂T/∂t = α∇²T directly into the neural loss—predicting heat propagation across the 3D blade.',
     icon: Sparkles,
-    preset: 'front',
+    preset: 'leading_edge',
     meshMode: 'hybrid',
   },
   {
@@ -42,7 +42,7 @@ const CHAPTERS = [
     titleAccent: 'Inspection',
     body: 'Scrub through time and inspect vertex-level thermal gradients, wireframe topology, and barycentric (x, y, z, T) surface probes without costly CFD remeshing.',
     icon: Activity,
-    preset: 'side',
+    preset: 'trailing_edge',
     meshMode: 'wireframe',
   },
   {
