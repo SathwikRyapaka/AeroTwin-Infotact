@@ -1,0 +1,32 @@
+{
+  "version": "0.3",
+  "pde": "rho*cp(T)*T_t = k(T)*(T_xx+T_yy+T_zz) + K1*(T_x^2+T_y^2+T_z^2)",
+  "robin_bc": "k(T)*dT/dn + h*(T-T_gas) = 0",
+  "material": {
+    "K0": 11.4,
+    "K1": 0.016,
+    "CP0": 435,
+    "CP1": 0.2,
+    "rho": 8190
+  },
+  "scaling": {
+    "L_ref_m": 0.01,
+    "t_ref_s": 10,
+    "T": "(T-300)/1000",
+    "note": "one common length for all axes"
+  },
+  "inverse_task": "make K0 and K1 trainable; true 11.4 and 0.016",
+  "checks": {
+    "energy_balance_rel_error": 1.0347515489336098e-10,
+    "timestep_rel_L2_t2s": 2.0742294148063904e-05,
+    "mesh_rel_L2": {
+      "2.0": 0.013818203241538369,
+      "5.0": 0.005909055513087753,
+      "10.0": 0.0030558557700124758
+    },
+    "constant_property_rel_L2_vs_published_v02": {
+      "2.0": 0.006462061312386555,
+      "10.0": 0.0014788687818485702
+    }
+  }
+}
