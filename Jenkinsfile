@@ -52,14 +52,21 @@ pipeline {
                                     if (Test-Path $venvDir) { Remove-Item $venvDir -Recurse -Force -ErrorAction SilentlyContinue }
                                     & $py -m venv --system-site-packages $venvDir
                                   }
-                                  if (Test-Path "backend/requirements.txt") {
-                                    & "$venvDir\\Scripts\\python.exe" -m pip install -r backend/requirements.txt
+                                  $reqMarker = "$venvDir\\req_hash.txt"
+                                  $reqHash = if (Test-Path "backend/requirements.txt") { (Get-FileHash "backend/requirements.txt" -Algorithm SHA256).Hash } else { "none" }
+                                  $prevHash = if (Test-Path $reqMarker) { Get-Content $reqMarker -Raw } else { "" }
+                                  if ($reqHash -ne $prevHash.Trim()) {
+                                    if (Test-Path "backend/requirements.txt") {
+                                      & "$venvDir\\Scripts\\python.exe" -m pip install -q -r backend/requirements.txt
+                                    }
+                                    & "$venvDir\\Scripts\\python.exe" -m pip install -q pytest-xdist
+                                    $reqHash | Set-Content $reqMarker
                                   }
                                   $testPaths = @()
                                   if (Test-Path "backend/tests") { $testPaths += "backend/tests/" }
                                   if (Test-Path "tests") { $testPaths += "tests/" }
                                   if ($testPaths.Count -gt 0) {
-                                    & "$venvDir\\Scripts\\python.exe" -m pytest @testPaths --junitxml=results/junit-backend.xml -v
+                                    & "$venvDir\\Scripts\\python.exe" -m pytest @testPaths -n auto --junitxml=results/junit-backend.xml -q
                                   } else {
                                     Write-Host "No test directories found on this branch; skipping pytest."
                                   }
