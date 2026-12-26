@@ -13,7 +13,7 @@ from backend.data.dataset_loader_v03 import (
 )
 
 
-V03_ROOT = Path(r"C:\Users\Aasis\AeroTwin-data\datasetv03")
+V03_ROOT = Path(__file__).resolve().parents[1] / "datasets" / "datasetv03"
 
 
 def test_load_v03_config_from_root_and_data_subdir():
