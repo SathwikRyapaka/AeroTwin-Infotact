@@ -66,7 +66,7 @@ export function ensureThermalBufferAttributes(geometry) {
  */
 export function applyVertexThermalColors(
   geometry,
-  { temperatures = null, time = 0, inletTemp = 1250, conductivity = 28.5, colormap = 'inferno' } = {}
+  { temperatures = null, time = 0, inletTemp = 1250, conductivity = 11.4, colormap = 'inferno' } = {}
 ) {
   const { posAttr, colorAttr, tempAttr, count } = ensureThermalBufferAttributes(geometry);
 

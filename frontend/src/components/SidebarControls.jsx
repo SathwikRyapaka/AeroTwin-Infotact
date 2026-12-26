@@ -10,6 +10,8 @@ export default function SidebarControls({
   onInletTempChange,
   conductivity,
   onConductivityChange,
+  meshSource,
+  onMeshSourceChange,
   twistDegrees,
   onTwistDegreesChange,
   tipTaper,
@@ -108,6 +110,20 @@ export default function SidebarControls({
         <div className="section-title">
           <Eye size={13} />
           Parametric Blade &amp; Heatmap
+        </div>
+
+        <div className="control-group">
+          <div className="control-label">
+            <span>Blade Geometry Source</span>
+          </div>
+          <select
+            value={meshSource}
+            onChange={(e) => onMeshSourceChange(e.target.value)}
+          >
+            <option value="dataset_v03">Dataset v0.3 FEM Blade (10,932 verts)</option>
+            <option value="parametric">Parametric NACA Blade</option>
+            <option value="nasa_eee_rotor1">NASA EEE HPT Rotor-1 (Real Grid)</option>
+          </select>
         </div>
 
         <div className="control-group">

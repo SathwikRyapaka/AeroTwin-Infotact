@@ -28,7 +28,7 @@ export const THERMAL_PRESETS = [
 export function generatePresetTemperatures(
   presetId,
   geometry,
-  { time = 3.5, inletTemp = 1250, conductivity = 28.5 } = {}
+  { time = 3.5, inletTemp = 1250, conductivity = 11.4 } = {}
 ) {
   if (!geometry || presetId === 'parametric') return null;
 

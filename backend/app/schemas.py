@@ -39,9 +39,9 @@ class ThermalPredictionRequest(BaseModel):
         description="Inlet gas temperature boundary condition in Kelvin.",
     )
     thermal_conductivity: float = Field(
-        default=28.5,
+        default=11.4,
         gt=0.0,
-        description="Material thermal conductivity k in W/(m*K).",
+        description="Baseline material thermal conductivity k0 in W/(m*K) (Inconel 718 v0.3).",
     )
     compute_residual: bool = Field(
         default=False,

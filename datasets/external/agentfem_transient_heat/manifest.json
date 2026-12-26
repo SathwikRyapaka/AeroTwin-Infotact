@@ -1,0 +1,36 @@
+{
+  "agentfem_commit": "882de08",
+  "dataset_version": "1.0.0",
+  "files": {
+    "README.md": {
+      "bytes": 4025,
+      "sha256": "cba577036d17441811000e77a039f95f22890ad538e0fac3f6f84175997c6ea6"
+    },
+    "cohort.h5": {
+      "bytes": 76571912,
+      "sha256": "b7faeed25f1d3fba8d2993580401be5925c2840e7e8b99d15d4b17bee1da0060"
+    },
+    "index.csv": {
+      "bytes": 20376,
+      "sha256": "d7ec72847b7f50d3cdbfad16f34cb486a721ee191a97f2336dcfdaba47f470f8"
+    },
+    "index.jsonl": {
+      "bytes": 49829,
+      "sha256": "8ca23ac1aa620b155084cc4b8494868530a5ea09a7de3d29081f04738e18efe3"
+    },
+    "preview.png": {
+      "bytes": 227472,
+      "sha256": "d4481e6ced08de107dbe6f37d0caa109d4ea170fd76c45c04bdf925d545f2045"
+    },
+    "quality.json": {
+      "bytes": 2823,
+      "sha256": "352cc5f2b545f245a63eb8e05bb0540c91b509c86cc55a0a0cf81f45d8c6d344"
+    }
+  },
+  "license": "CC-BY-4.0",
+  "scenario_count": 64,
+  "schema": "agentfem.physics-data.controlled-transient-heat",
+  "schema_version": "1.0.0",
+  "status": "verified_release_candidate",
+  "trajectory_count": 192
+}

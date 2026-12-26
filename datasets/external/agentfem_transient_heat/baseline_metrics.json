@@ -1,0 +1,33 @@
+{
+  "limitations": "The dataset contains 64 independent scenario groups. This deliberately simple linear reduced model is a reproducible lower bar, not a best-model claim.",
+  "persistence_test_metrics": {
+    "field_nrmse_by_temperature_rise": 1.0,
+    "field_rmse_k": 49.4196405537079,
+    "maximum_temperature_mae_k": 41.70680921036539
+  },
+  "rollout_wall_seconds_for_test_split": 0.007351082982495427,
+  "selected_model": {
+    "inputs": "current reduced temperature state, next source controls, material/boundary descriptors and source positions/widths",
+    "name": "PCA plus ridge linear state-space baseline",
+    "rank": 12,
+    "ridge": 1e-06
+  },
+  "selection_rule": "minimum validation full-field RMSE; test split unopened during selection",
+  "split_unit": "scenario_id; all counterfactual branches remain together",
+  "task": "autoregressive full-field temperature rollout",
+  "test_metrics": {
+    "field_nrmse_by_temperature_rise": 0.1972225886329101,
+    "field_rmse_k": 9.746669439310214,
+    "maximum_temperature_mae_k": 6.206834322360767
+  },
+  "test_trajectories": 24,
+  "training_trajectories": 144,
+  "validation_metrics": {
+    "field_nrmse_by_temperature_rise": 0.13296167009541626,
+    "field_rmse_k": 6.081201720216076,
+    "maximum_temperature_mae_k": 4.909582172242256,
+    "rank": 12,
+    "ridge": 1e-06
+  },
+  "validation_trajectories": 24
+}

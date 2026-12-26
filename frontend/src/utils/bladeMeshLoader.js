@@ -48,6 +48,7 @@ export function buildBufferGeometryFromMeshData(meshData) {
  * Fetch 3D blade mesh from backend GET /blade/mesh with automatic procedural fallback.
  */
 export async function loadBladeMesh({
+  meshSource = 'parametric',
   twistDegrees = 38,
   tipTaper = 0.32,
   spanSegments = 40,
@@ -55,6 +56,7 @@ export async function loadBladeMesh({
   signal,
 } = {}) {
   const params = new URLSearchParams({
+    source: meshSource,
     span_segments: String(spanSegments),
     chord_segments: String(chordSegments),
     twist_degrees: String(twistDegrees),
@@ -94,4 +96,47 @@ export async function loadBladeMesh({
       fallbackReason: err?.message || 'Backend unavailable',
     };
   }
+}
+
+let cachedV03Frames = null;
+
+/**
+ * Fetch Dataset v0.3 FEM Kelvin temperature frames (21 time steps, 0..10s).
+ */
+export async function loadV03TemperatureFrames(signal) {
+  if (cachedV03Frames) return cachedV03Frames;
+  const response = await fetch(`${API_BASE_URL}/blade/mesh/v03/frames`, { signal });
+  if (!response.ok) {
+    throw new Error(`HTTP ${response.status} from /blade/mesh/v03/frames`);
+  }
+  cachedV03Frames = await response.json();
+  return cachedV03Frames;
+}
+
+/**
+ * Linearly interpolate Dataset v0.3 FEM Kelvin temperatures for timeSec in [0, 10s].
+ */
+export function interpolateV03Frame(frameData, timeSec) {
+  const times = frameData?.times;
+  const frames = frameData?.frames;
+  if (!Array.isArray(times) || !Array.isArray(frames) || times.length === 0) return null;
+
+  if (timeSec <= times[0]) return new Float32Array(frames[0]);
+  const last = times.length - 1;
+  if (timeSec >= times[last]) return new Float32Array(frames[last]);
+
+  let idx = 0;
+  while (idx < last - 1 && times[idx + 1] < timeSec) {
+    idx += 1;
+  }
+  const t0 = times[idx];
+  const t1 = times[idx + 1];
+  const alpha = t1 > t0 ? (timeSec - t0) / (t1 - t0) : 0;
+  const f0 = frames[idx];
+  const f1 = frames[idx + 1];
+  const out = new Float32Array(f0.length);
+  for (let i = 0; i < f0.length; i++) {
+    out[i] = f0[i] + alpha * (f1[i] - f0[i]);
+  }
+  return out;
 }

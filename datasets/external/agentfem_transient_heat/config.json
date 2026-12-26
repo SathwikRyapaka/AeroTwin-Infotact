@@ -1,0 +1,49 @@
+{
+  "dataset_name": "T3 Controlled Transient Heat",
+  "dataset_version": "1.0.0",
+  "schema": "agentfem.physics-data.controlled-transient-heat",
+  "schema_version": "1.0.0",
+  "seed": 20260926,
+  "scenario_count": 64,
+  "branches": ["maintain", "throttle", "shutdown"],
+  "domain": {
+    "length_m": 0.12,
+    "height_m": 0.08,
+    "thickness_m": 1.0,
+    "cells_x": 36,
+    "cells_y": 24,
+    "cell_type": "quadrilateral"
+  },
+  "time": {
+    "dt_s": 10.0,
+    "steps": 60,
+    "ramp_end_s": 60.0,
+    "branch_time_s": 300.0,
+    "transition_end_s": 310.0
+  },
+  "initial_temperature_k": 293.15,
+  "material_ranges": {
+    "conductivity_w_mk": [120.0, 220.0],
+    "density_kg_m3": [2500.0, 3200.0],
+    "specific_heat_j_kgk": [700.0, 1000.0]
+  },
+  "convection_coefficient_range_w_m2k": [10.0, 40.0],
+  "source_ranges": {
+    "relative_x_windows": [[0.18, 0.32], [0.43, 0.57], [0.68, 0.82]],
+    "relative_y": [0.22, 0.78],
+    "sigma_m": [0.004, 0.009],
+    "peak_power_density_w_m3": [2000000.0, 8000000.0]
+  },
+  "branch_power_factors": {
+    "maintain": 1.0,
+    "throttle": 0.4,
+    "shutdown": 0.0
+  },
+  "fixed_sensor_locations_m": [
+    [0.03, 0.02],
+    [0.03, 0.06],
+    [0.06, 0.04],
+    [0.09, 0.02],
+    [0.09, 0.06]
+  ]
+}

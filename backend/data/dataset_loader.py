@@ -108,3 +108,51 @@ def load_validation_dataset(data_dir):
     return _load_csv(
         data_dir / "validation_grid.csv", "T_true"
     )
+
+
+def load_v03_training_datasets(
+    data_dir=None,
+    sensor_file: str = "sensors_30_noise02K.csv",
+):
+    """Load Dataset v0.3 training splits: collocation, Robin surface, IC, and noisy sensors."""
+    base_dir = (
+        Path(data_dir)
+        if data_dir is not None
+        else Path(__file__).resolve().parents[2] / "datasets" / "datasetv03" / "data"
+    )
+
+    surface_df = pd.read_csv(base_dir / "surface_points.csv")
+    surface_inputs = torch.tensor(
+        surface_df[INPUT_COLUMNS].to_numpy(dtype=np.float32), dtype=torch.float32
+    )
+    surface_normals = torch.tensor(
+        surface_df[["nx", "ny", "nz"]].to_numpy(dtype=np.float32), dtype=torch.float32
+    )
+    surface_h = torch.tensor(
+        surface_df[["h"]].to_numpy(dtype=np.float32), dtype=torch.float32
+    )
+    surface_t_gas = torch.tensor(
+        surface_df[["T_gas"]].to_numpy(dtype=np.float32), dtype=torch.float32
+    )
+
+    return {
+        "collocation": _load_csv(base_dir / "collocation_points.csv"),
+        "surface": {
+            "inputs": surface_inputs,
+            "normals": surface_normals,
+            "h": surface_h,
+            "T_gas": surface_t_gas,
+        },
+        "initial": _load_csv(base_dir / "initial_condition_points.csv", "T"),
+        "sensors": _load_csv(base_dir / sensor_file, "T_measured"),
+    }
+
+
+def load_v03_validation_dataset(data_dir=None):
+    """Load Dataset v0.3 FEM ground-truth validation_nodes.csv (testing only)."""
+    base_dir = (
+        Path(data_dir)
+        if data_dir is not None
+        else Path(__file__).resolve().parents[2] / "datasets" / "datasetv03" / "data"
+    )
+    return _load_csv(base_dir / "validation_nodes.csv", "T_true")
