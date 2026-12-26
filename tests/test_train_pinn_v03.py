@@ -13,7 +13,7 @@ from backend.ml.train_pinn_v03 import (
 )
 
 
-V03_ROOT = r"C:\Users\Aasis\AeroTwin-data\datasetv03"
+V03_ROOT = str(Path(__file__).resolve().parents[1] / "datasets" / "datasetv03")
 
 
 def test_create_training_batch_preserves_metadata_alignment():
