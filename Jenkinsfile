@@ -46,8 +46,12 @@ pipeline {
                                   }
                                   if (-not $py) { throw "Python executable not found on this Jenkins agent." }
                                   Write-Host "Using Python: $py"
-                                  $venvDir = "E:\\jenkins-cache\\venv"
-                                  if (-not (Test-Path "$venvDir\\Scripts\\python.exe")) { & $py -m venv --system-site-packages $venvDir }
+                                  $branchSafe = ($env:BRANCH_NAME -replace '[^a-zA-Z0-9._-]', '_')
+                                  $venvDir = "E:\\jenkins-cache\\venvs\\$branchSafe"
+                                  if (-not (Test-Path "$venvDir\\Scripts\\pip.exe")) {
+                                    if (Test-Path $venvDir) { Remove-Item $venvDir -Recurse -Force -ErrorAction SilentlyContinue }
+                                    & $py -m venv --system-site-packages $venvDir
+                                  }
                                   & "$venvDir\\Scripts\\python.exe" -m pip install -r backend/requirements.txt
                                   & "$venvDir\\Scripts\\python.exe" -m pytest backend/tests/ tests/ --junitxml=results/junit-backend.xml -v
                                 '''
