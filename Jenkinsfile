@@ -52,8 +52,17 @@ pipeline {
                                     if (Test-Path $venvDir) { Remove-Item $venvDir -Recurse -Force -ErrorAction SilentlyContinue }
                                     & $py -m venv --system-site-packages $venvDir
                                   }
-                                  & "$venvDir\\Scripts\\python.exe" -m pip install -r backend/requirements.txt
-                                  & "$venvDir\\Scripts\\python.exe" -m pytest backend/tests/ tests/ --junitxml=results/junit-backend.xml -v
+                                  if (Test-Path "backend/requirements.txt") {
+                                    & "$venvDir\\Scripts\\python.exe" -m pip install -r backend/requirements.txt
+                                  }
+                                  $testPaths = @()
+                                  if (Test-Path "backend/tests") { $testPaths += "backend/tests/" }
+                                  if (Test-Path "tests") { $testPaths += "tests/" }
+                                  if ($testPaths.Count -gt 0) {
+                                    & "$venvDir\\Scripts\\python.exe" -m pytest @testPaths --junitxml=results/junit-backend.xml -v
+                                  } else {
+                                    Write-Host "No test directories found on this branch; skipping pytest."
+                                  }
                                 '''
                             }
                         }
@@ -76,9 +85,17 @@ pipeline {
                                     '''
                                 } else {
                                     bat '''
+                                      if not exist package.json (
+                                        echo No package.json on this branch, skipping frontend build.
+                                        exit /b 0
+                                      )
                                       set npm_config_cache=E:\\jenkins-cache\\npm
-                                      npm ci
-                                      npm run build
+                                      if exist package-lock.json (
+                                        call npm ci
+                                      ) else (
+                                        call npm install
+                                      )
+                                      call npm run build
                                     '''
                                 }
                             }
