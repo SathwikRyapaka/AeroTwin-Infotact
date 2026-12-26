@@ -6,7 +6,6 @@ pipeline {
     }
 
     environment {
-        PYTHON_BIN = 'python3'
         COMPOSE_FILE = 'docker-compose.prod.yml'
     }
 
@@ -21,14 +20,26 @@ pipeline {
             parallel {
                 stage('Backend Pytest') {
                     steps {
-                        sh '''
-                          $PYTHON_BIN -m venv .venv
-                          . .venv/bin/activate
-                          pip install --upgrade pip
-                          pip install -r backend/requirements.txt
-                          pip install torch pandas matplotlib --index-url https://download.pytorch.org/whl/cpu || pip install torch pandas matplotlib
-                          pytest backend/tests/ tests/ --junitxml=results/junit-backend.xml -v
-                        '''
+                        script {
+                            if (isUnix()) {
+                                sh '''
+                                  python3 -m venv .venv
+                                  . .venv/bin/activate
+                                  pip install --upgrade pip
+                                  pip install -r backend/requirements.txt
+                                  pip install torch pandas matplotlib --index-url https://download.pytorch.org/whl/cpu || pip install torch pandas matplotlib
+                                  pytest backend/tests/ tests/ --junitxml=results/junit-backend.xml -v
+                                '''
+                            } else {
+                                powershell '''
+                                  if (-not (Test-Path .venv)) { python -m venv .venv }
+                                  .\\.venv\\Scripts\\python.exe -m pip install --upgrade pip
+                                  .\\.venv\\Scripts\\python.exe -m pip install -r backend/requirements.txt
+                                  .\\.venv\\Scripts\\python.exe -m pip install torch pandas matplotlib
+                                  .\\.venv\\Scripts\\python.exe -m pytest backend/tests/ tests/ --junitxml=results/junit-backend.xml -v
+                                '''
+                            }
+                        }
                     }
                     post {
                         always {
@@ -40,10 +51,19 @@ pipeline {
                 stage('Frontend Build') {
                     steps {
                         dir('frontend') {
-                            sh '''
-                              npm ci
-                              npm run build
-                            '''
+                            script {
+                                if (isUnix()) {
+                                    sh '''
+                                      npm ci
+                                      npm run build
+                                    '''
+                                } else {
+                                    bat '''
+                                      npm ci
+                                      npm run build
+                                    '''
+                                }
+                            }
                         }
                     }
                     post {
@@ -60,8 +80,22 @@ pipeline {
                 branch 'main'
             }
             steps {
-                sh 'docker compose -f $COMPOSE_FILE build'
-                sh 'docker compose -f $COMPOSE_FILE up -d'
+                script {
+                    if (isUnix()) {
+                        sh 'docker compose -f $COMPOSE_FILE build'
+                        sh 'docker compose -f $COMPOSE_FILE up -d'
+                    } else {
+                        powershell '''
+                          docker info 2>$null | Out-Null
+                          if ($LASTEXITCODE -eq 0) {
+                            docker compose -f $env:COMPOSE_FILE build
+                            docker compose -f $env:COMPOSE_FILE up -d
+                          } else {
+                            Write-Host "Docker Engine not running on Windows; skipping container deploy."
+                          }
+                        '''
+                    }
+                }
             }
         }
     }
