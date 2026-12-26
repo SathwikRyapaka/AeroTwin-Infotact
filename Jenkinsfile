@@ -1,5 +1,10 @@
 pipeline {
-    agent any
+    agent {
+        node {
+            label ''
+            customWorkspace "E:/JenkinsWork/${env.BRANCH_NAME.replaceAll('[^a-zA-Z0-9._-]', '_')}"
+        }
+    }
 
     tools {
         nodejs 'Node'
@@ -33,15 +38,18 @@ pipeline {
                             } else {
                                 powershell '''
                                   $ErrorActionPreference = "Stop"
+                                  $env:PIP_CACHE_DIR = "E:\\jenkins-cache\\pip"
+                                  New-Item -ItemType Directory -Force -Path "E:\\jenkins-cache" | Out-Null
                                   $py = (Get-Command python -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Source -First 1)
                                   if (-not $py) {
                                     $py = Get-ChildItem "C:\\Users\\*\\AppData\\Local\\Programs\\Python\\Python*\\python.exe","C:\\Program Files\\Python*\\python.exe","C:\\Python*\\python.exe" -ErrorAction SilentlyContinue | Select-Object -ExpandProperty FullName -First 1
                                   }
                                   if (-not $py) { throw "Python executable not found on this Jenkins agent." }
                                   Write-Host "Using Python: $py"
-                                  if (-not (Test-Path .venv)) { & $py -m venv --system-site-packages .venv }
-                                  .\\.venv\\Scripts\\python.exe -m pip install -r backend/requirements.txt
-                                  .\\.venv\\Scripts\\python.exe -m pytest backend/tests/ tests/ --junitxml=results/junit-backend.xml -v
+                                  $venvDir = "E:\\jenkins-cache\\venv"
+                                  if (-not (Test-Path "$venvDir\\Scripts\\python.exe")) { & $py -m venv --system-site-packages $venvDir }
+                                  & "$venvDir\\Scripts\\python.exe" -m pip install -r backend/requirements.txt
+                                  & "$venvDir\\Scripts\\python.exe" -m pytest backend/tests/ tests/ --junitxml=results/junit-backend.xml -v
                                 '''
                             }
                         }
@@ -64,6 +72,7 @@ pipeline {
                                     '''
                                 } else {
                                     bat '''
+                                      set npm_config_cache=E:\\jenkins-cache\\npm
                                       npm ci
                                       npm run build
                                     '''
@@ -74,6 +83,13 @@ pipeline {
                     post {
                         success {
                             archiveArtifacts artifacts: 'frontend/dist/**', allowEmptyArchive: true
+                        }
+                        always {
+                            script {
+                                if (!isUnix()) {
+                                    bat 'if exist frontend\\node_modules rmdir /s /q frontend\\node_modules'
+                                }
+                            }
                         }
                     }
                 }
