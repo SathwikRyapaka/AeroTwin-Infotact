@@ -32,10 +32,15 @@ pipeline {
                                 '''
                             } else {
                                 powershell '''
-                                  if (-not (Test-Path .venv)) { python -m venv .venv }
-                                  .\\.venv\\Scripts\\python.exe -m pip install --upgrade pip
+                                  $ErrorActionPreference = "Stop"
+                                  $py = (Get-Command python -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Source -First 1)
+                                  if (-not $py) {
+                                    $py = Get-ChildItem "C:\\Users\\*\\AppData\\Local\\Programs\\Python\\Python*\\python.exe","C:\\Program Files\\Python*\\python.exe","C:\\Python*\\python.exe" -ErrorAction SilentlyContinue | Select-Object -ExpandProperty FullName -First 1
+                                  }
+                                  if (-not $py) { throw "Python executable not found on this Jenkins agent." }
+                                  Write-Host "Using Python: $py"
+                                  if (-not (Test-Path .venv)) { & $py -m venv --system-site-packages .venv }
                                   .\\.venv\\Scripts\\python.exe -m pip install -r backend/requirements.txt
-                                  .\\.venv\\Scripts\\python.exe -m pip install torch pandas matplotlib
                                   .\\.venv\\Scripts\\python.exe -m pytest backend/tests/ tests/ --junitxml=results/junit-backend.xml -v
                                 '''
                             }
@@ -86,12 +91,13 @@ pipeline {
                         sh 'docker compose -f $COMPOSE_FILE up -d'
                     } else {
                         powershell '''
-                          docker info 2>$null | Out-Null
+                          cmd /c "docker info >nul 2>&1"
                           if ($LASTEXITCODE -eq 0) {
                             docker compose -f $env:COMPOSE_FILE build
                             docker compose -f $env:COMPOSE_FILE up -d
                           } else {
                             Write-Host "Docker Engine not running on Windows; skipping container deploy."
+                            exit 0
                           }
                         '''
                     }
