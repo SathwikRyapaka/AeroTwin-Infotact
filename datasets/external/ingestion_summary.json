@@ -1,0 +1,18 @@
+{
+  "nasa_eee_hpt": {
+    "status": "ingested",
+    "rotor1_points": 3000,
+    "results_file": "datasets\\external\\nasa_eee_hpt\\eee_results.json"
+  },
+  "sissa_unsteady_heat": {
+    "status": "ingested",
+    "num_nodes": 441,
+    "num_triangles": 800,
+    "exported_csv_rows": 1110
+  },
+  "agentfem_transient_heat": {
+    "status": "ingested",
+    "trajectory_count": 192,
+    "config_file": "datasets\\external\\agentfem_transient_heat\\config.json"
+  }
+}

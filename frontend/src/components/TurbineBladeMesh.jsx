@@ -2,7 +2,11 @@ import { useMemo, useRef, useEffect, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { createParametricTurbineBladeGeometry } from '../utils/turbineGeometry';
-import { loadBladeMesh } from '../utils/bladeMeshLoader';
+import {
+  loadBladeMesh,
+  loadV03TemperatureFrames,
+  interpolateV03Frame,
+} from '../utils/bladeMeshLoader';
 import { applyVertexThermalColors } from '../utils/thermalColorizer';
 import { generatePresetTemperatures } from '../utils/thermalPresets';
 import {
@@ -19,9 +23,7 @@ function sampleProbeFromEvent(geometry, group, event) {
   if (!posAttr || !tempAttr) return null;
 
   const localPoint = event.point.clone();
-  if (group) {
-    group.worldToLocal(localPoint);
-  }
+  if (group) group.worldToLocal(localPoint);
 
   const { a, b, c } = event.face;
   const va = new THREE.Vector3().fromBufferAttribute(posAttr, a);
@@ -48,13 +50,15 @@ export default function TurbineBladeMesh({
   time,
   inletTemp,
   conductivity,
+  meshSource = 'parametric',
   twistDegrees,
   tipTaper,
+  meshResolution = 'medium',
   colormap,
   meshMode,
   materialMode,
   autoRotate,
-  temperatures = null,
+  showSensorPoints = false,
   thermalPreset = 'parametric',
   hoverProbe = null,
   pinnedProbe = null,
@@ -65,9 +69,17 @@ export default function TurbineBladeMesh({
   const groupRef = useRef(null);
   const shaderRef = useRef(null);
 
+  const segMap = {
+    low: { spanSegments: 20, chordSegments: 24 },
+    medium: { spanSegments: 40, chordSegments: 48 },
+    high: { spanSegments: 72, chordSegments: 72 },
+  };
+  const { spanSegments, chordSegments } = segMap[meshResolution] || segMap.medium;
+
   const [geometry, setGeometry] = useState(() =>
-    createParametricTurbineBladeGeometry({ twistDegrees, tipTaper })
+    createParametricTurbineBladeGeometry({ twistDegrees, tipTaper, spanSegments, chordSegments })
   );
+  const [v03Frames, setV03Frames] = useState(null);
 
   const shaderUniforms = useMemo(() => createThermalShaderUniforms(), []);
 
@@ -75,31 +87,45 @@ export default function TurbineBladeMesh({
     const controller = new AbortController();
     let active = true;
 
-    loadBladeMesh({
-      twistDegrees,
-      tipTaper,
-      signal: controller.signal,
-    })
-      .then((result) => {
+    onMeshLoaded?.((prev) => ({ ...prev, loading: true, error: null }));
+
+    const framesPromise =
+      meshSource === 'dataset_v03'
+        ? loadV03TemperatureFrames(controller.signal).catch(() => null)
+        : Promise.resolve(null);
+
+    Promise.all([
+      loadBladeMesh({
+        meshSource,
+        twistDegrees,
+        tipTaper,
+        spanSegments,
+        chordSegments,
+        signal: controller.signal,
+      }),
+      framesPromise,
+    ])
+      .then(([result, frames]) => {
         if (!active) {
           result.geometry.dispose();
           return;
         }
+        setV03Frames(frames);
         setGeometry((prev) => {
-          if (prev && prev !== result.geometry) {
-            prev.dispose();
-          }
+          if (prev && prev !== result.geometry) prev.dispose();
           return result.geometry;
         });
         onMeshLoaded?.({
           source: result.source,
           vertexCount: result.vertexCount,
           faceCount: result.faceCount,
+          loading: false,
+          error: result.fallbackReason || null,
         });
       })
       .catch((err) => {
         if (err?.name !== 'AbortError') {
-          // loadBladeMesh handles fallback internally
+          onMeshLoaded?.((prev) => ({ ...prev, loading: false, error: err?.message }));
         }
       });
 
@@ -107,7 +133,7 @@ export default function TurbineBladeMesh({
       active = false;
       controller.abort();
     };
-  }, [twistDegrees, tipTaper, onMeshLoaded]);
+  }, [meshSource, twistDegrees, tipTaper, spanSegments, chordSegments, onMeshLoaded]);
 
   useEffect(() => {
     return () => {
@@ -116,13 +142,20 @@ export default function TurbineBladeMesh({
   }, [geometry]);
 
   useEffect(() => {
-    const resolvedTemps =
-      temperatures ||
-      generatePresetTemperatures(thermalPreset, geometry, {
-        time,
-        inletTemp,
-        conductivity,
-      });
+    const posCount = geometry?.getAttribute('position')?.count ?? 0;
+    const useV03 =
+      meshSource === 'dataset_v03' &&
+      thermalPreset === 'parametric' &&
+      v03Frames &&
+      v03Frames.vertex_count === posCount;
+
+    const resolvedTemps = useV03
+      ? interpolateV03Frame(v03Frames, time)
+      : generatePresetTemperatures(thermalPreset, geometry, {
+          time,
+          inletTemp,
+          conductivity,
+        });
 
     const { minTemp, maxTemp } = applyVertexThermalColors(geometry, {
       temperatures: resolvedTemps,
@@ -138,11 +171,23 @@ export default function TurbineBladeMesh({
       shaderRef.current.uniforms.uColormap.value =
         COLORMAP_IDS[colormap] ?? COLORMAP_IDS.inferno;
     }
-  }, [geometry, temperatures, thermalPreset, time, inletTemp, conductivity, colormap]);
+  }, [geometry, meshSource, v03Frames, thermalPreset, time, inletTemp, conductivity, colormap]);
+
+  // Sample sparse sensor/collocation overlay points from the blade geometry
+  const sensorPositions = useMemo(() => {
+    const posAttr = geometry.getAttribute('position');
+    if (!posAttr) return new Float32Array(0);
+    const step = Math.max(1, Math.floor(posAttr.count / 120));
+    const sampled = [];
+    for (let i = 0; i < posAttr.count; i += step) {
+      sampled.push(posAttr.getX(i), posAttr.getY(i), posAttr.getZ(i));
+    }
+    return new Float32Array(sampled);
+  }, [geometry]);
 
   useFrame((_, delta) => {
     if (autoRotate && groupRef.current) {
-      groupRef.current.rotation.y += delta * 0.35;
+      groupRef.current.rotation.y += delta * 0.3;
     }
   });
 
@@ -150,10 +195,6 @@ export default function TurbineBladeMesh({
     e.stopPropagation();
     const probe = sampleProbeFromEvent(geometry, groupRef.current, e);
     if (probe) onProbeHover?.(probe);
-  };
-
-  const handlePointerOut = () => {
-    onProbeHover?.(null);
   };
 
   const handleClick = (e) => {
@@ -173,7 +214,7 @@ export default function TurbineBladeMesh({
           castShadow
           receiveShadow
           onPointerMove={handlePointerMove}
-          onPointerOut={handlePointerOut}
+          onPointerOut={() => onProbeHover?.(null)}
           onClick={handleClick}
         >
           {materialMode === 'shader' ? (
@@ -188,7 +229,7 @@ export default function TurbineBladeMesh({
             <meshStandardMaterial
               vertexColors
               roughness={0.38}
-              metalness={0.22}
+              metalness={0.2}
               side={THREE.DoubleSide}
             />
           )}
@@ -199,16 +240,30 @@ export default function TurbineBladeMesh({
         <mesh
           geometry={geometry}
           onPointerMove={!showSolid ? handlePointerMove : undefined}
-          onPointerOut={!showSolid ? handlePointerOut : undefined}
+          onPointerOut={!showSolid ? () => onProbeHover?.(null) : undefined}
           onClick={!showSolid ? handleClick : undefined}
         >
           <meshBasicMaterial
             color="#13c4c2"
             wireframe
             transparent
-            opacity={meshMode === 'wireframe' ? 0.85 : 0.16}
+            opacity={meshMode === 'wireframe' ? 0.85 : 0.18}
           />
         </mesh>
+      )}
+
+      {showSensorPoints && sensorPositions.length > 0 && (
+        <points>
+          <bufferGeometry>
+            <bufferAttribute
+              attach="attributes-position"
+              count={sensorPositions.length / 3}
+              array={sensorPositions}
+              itemSize={3}
+            />
+          </bufferGeometry>
+          <pointsMaterial color="#13c4c2" size={0.055} sizeAttenuation />
+        </points>
       )}
 
       {hoverProbe?.localPosition && (
@@ -221,7 +276,7 @@ export default function TurbineBladeMesh({
       {pinnedProbe?.localPosition && (
         <mesh position={pinnedProbe.localPosition}>
           <sphereGeometry args={[0.06, 18, 18]} />
-          <meshBasicMaterial color="#f0c243" />
+          <meshBasicMaterial color="#d4a017" />
         </mesh>
       )}
     </group>

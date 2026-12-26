@@ -10,7 +10,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
-_DEFAULT_COLLOCATION_CSV = _REPO_ROOT / "datasets" / "Datasetv02" / "collocation_points.csv"
+_DEFAULT_COLLOCATION_CSV = _REPO_ROOT / "datasets" / "datasetv03" / "data" / "collocation_points.csv"
 _FALLBACK_COLLOCATION_CSV = _REPO_ROOT / "backend" / "data" / "collocation_points.csv"
 _DEFAULT_PLOT_PATH = _REPO_ROOT / "results" / "collocation_coverage.png"
 

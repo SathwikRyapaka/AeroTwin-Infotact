@@ -29,7 +29,7 @@ class PINNService:
         self,
         config: Optional[HyperparameterConfig] = None,
         checkpoint_path: Optional[Union[str, Path]] = None,
-        model_version: str = "pinn-v0.1",
+        model_version: str = "pinn-v0.3",
     ):
         self.config = config or load_hyperparameters()
         self.device = resolve_device(self.config.device)
