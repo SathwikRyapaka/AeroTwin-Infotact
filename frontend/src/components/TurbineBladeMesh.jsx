@@ -9,6 +9,7 @@ import {
 } from '../utils/bladeMeshLoader';
 import { applyVertexThermalColors } from '../utils/thermalColorizer';
 import { generatePresetTemperatures } from '../utils/thermalPresets';
+import { postApiPredict } from '../services/api';
 import {
   COLORMAP_IDS,
   thermalVertexShader,
@@ -142,12 +143,52 @@ export default function TurbineBladeMesh({
   }, [geometry]);
 
   useEffect(() => {
-    const posCount = geometry?.getAttribute('position')?.count ?? 0;
+    const posAttr = geometry?.getAttribute('position');
+    const posCount = posAttr?.count ?? 0;
     const useV03 =
       meshSource === 'dataset_v03' &&
       thermalPreset === 'parametric' &&
       v03Frames &&
       v03Frames.vertex_count === posCount;
+
+    if (thermalPreset === 'pinn_live' && posAttr && posCount > 0) {
+      let cancelled = false;
+      const coords = [];
+      // Map normalized Three.js viewer coords into physical blade meters [0..0.05, 0..0.02, 0..0.10]
+      for (let i = 0; i < posCount; i++) {
+        coords.push({
+          x: +((posAttr.getX(i) + 1.0) * 0.025).toFixed(5),
+          y: +(posAttr.getZ(i) * 0.01).toFixed(5),
+          z: +((posAttr.getY(i) + 1.8) * 0.028).toFixed(5),
+        });
+      }
+      postApiPredict(coords, [time], { inletTemp, conductivity })
+        .then((res) => {
+          if (cancelled) return;
+          const temps = res?.fields?.[0]?.temperatures_k;
+          if (Array.isArray(temps) && temps.length === posCount) {
+            const { minTemp, maxTemp } = applyVertexThermalColors(geometry, {
+              temperatures: new Float32Array(temps),
+              time,
+              inletTemp,
+              conductivity,
+              colormap,
+            });
+            if (shaderRef.current) {
+              shaderRef.current.uniforms.uMinTemp.value = minTemp;
+              shaderRef.current.uniforms.uMaxTemp.value = maxTemp;
+              shaderRef.current.uniforms.uColormap.value =
+                COLORMAP_IDS[colormap] ?? COLORMAP_IDS.inferno;
+            }
+          }
+        })
+        .catch(() => {
+          // Keep current vertex colors if live /api/predict request fails
+        });
+      return () => {
+        cancelled = true;
+      };
+    }
 
     const resolvedTemps = useV03
       ? interpolateV03Frame(v03Frames, time)
@@ -171,6 +212,7 @@ export default function TurbineBladeMesh({
       shaderRef.current.uniforms.uColormap.value =
         COLORMAP_IDS[colormap] ?? COLORMAP_IDS.inferno;
     }
+    return undefined;
   }, [geometry, meshSource, v03Frames, thermalPreset, time, inletTemp, conductivity, colormap]);
 
   // Sample sparse sensor/collocation overlay points from the blade geometry

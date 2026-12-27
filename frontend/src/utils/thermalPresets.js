@@ -5,6 +5,11 @@ export const THERMAL_PRESETS = [
     description: 'Smooth leading-edge & spanwise heat diffusion over t ∈ [0, 10s].',
   },
   {
+    id: 'pinn_live',
+    label: 'Live PINN (/api/predict)',
+    description: 'Real-time PyTorch PINN predictions streamed from FastAPI /api/predict.',
+  },
+  {
     id: 'leading_edge_hotspot',
     label: 'Leading-Edge Stagnation Hotspot',
     description: 'Gaussian stagnation peak along the leading edge and mid-span.',

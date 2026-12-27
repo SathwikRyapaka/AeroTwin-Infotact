@@ -17,6 +17,8 @@ class SpatialCoordinate(BaseModel):
     def check_finite(cls, value: float) -> float:
         if not math.isfinite(value):
             raise ValueError("Coordinate values must be finite numbers.")
+        if abs(value) > 10.0:
+            raise ValueError("Coordinate out of bounds: must lie within [-10.0, 10.0] meters.")
         return value
 
 
@@ -117,3 +119,19 @@ class BladeMeshResponse(BaseModel):
     vertex_count: int = Field(..., ge=1)
     face_count: int = Field(..., ge=1)
     parameters: Dict[str, float]
+
+
+class SequencePredictionRequest(BaseModel):
+    """Batch time-series prediction request across t in [t_start, t_end]."""
+
+    coordinates: List[SpatialCoordinate] = Field(
+        ...,
+        min_length=1,
+        description="List of 3D spatial coordinates to evaluate.",
+    )
+    t_start: float = Field(default=0.0, ge=0.0, description="Start time in seconds.")
+    t_end: float = Field(default=10.0, gt=0.0, le=600.0, description="End time in seconds.")
+    num_steps: int = Field(default=21, ge=2, le=101, description="Number of time steps across [t_start, t_end].")
+    inlet_temp_k: float = Field(default=1250.0, gt=0.0)
+    thermal_conductivity: float = Field(default=11.4, gt=0.0)
+    compute_residual: bool = Field(default=False)

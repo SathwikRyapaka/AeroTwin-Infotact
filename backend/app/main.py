@@ -6,9 +6,10 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
+from app.database import init_db
 from app.exceptions import register_exception_handlers
 from app.logging_config import setup_logging
-from app.routers import blade_router, datasets_router, predict_router
+from app.routers import blade_router, datasets_router, db_router, predict_router
 from app.schemas import HealthResponse
 
 logger = setup_logging(settings.log_level)
@@ -28,8 +29,14 @@ app.add_middleware(
 )
 
 register_exception_handlers(app)
+try:
+    init_db()
+except Exception as exc:
+    logger.warning("Database initialization skipped/deferred: %s", exc)
+
 app.include_router(blade_router)
 app.include_router(datasets_router)
+app.include_router(db_router)
 app.include_router(predict_router)
 
 
