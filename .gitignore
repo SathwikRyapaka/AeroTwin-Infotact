@@ -11,3 +11,8 @@ results/*.pt
 results/**/*.pt
 results/pinn_smoke_test/
 results/pinn_trial_100/
+
+# Secrets & local SQLite databases
+.env
+backend/.env
+*.db

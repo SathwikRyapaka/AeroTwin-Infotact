@@ -28,10 +28,36 @@ export function fetchTrainingMetrics() {
 }
 
 export function postPredict(payload) {
-  return requestJson('/predict', {
+  return requestJson('/api/predict', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
+  });
+}
+
+export function postApiPredict(coordinates, timeSteps, options = {}) {
+  return postPredict({
+    coordinates,
+    time_steps: timeSteps,
+    inlet_temp_k: options.inletTemp ?? 1250,
+    thermal_conductivity: options.conductivity ?? 11.4,
+    compute_residual: options.computeResidual ?? false,
+  });
+}
+
+export function postApiPredictSequence(coordinates, options = {}) {
+  return requestJson('/api/predict/sequence', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      coordinates,
+      t_start: options.tStart ?? 0.0,
+      t_end: options.tEnd ?? 10.0,
+      num_steps: options.numSteps ?? 21,
+      inlet_temp_k: options.inletTemp ?? 1250,
+      thermal_conductivity: options.conductivity ?? 11.4,
+      compute_residual: options.computeResidual ?? false,
+    }),
   });
 }
 
