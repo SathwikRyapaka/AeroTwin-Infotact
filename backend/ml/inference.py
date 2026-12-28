@@ -106,38 +106,67 @@ class PINNPredictor:
         model.load_state_dict(state_dict, strict=strict_load)
         return model
 
-    @staticmethod
-    def _prepare_inputs(
+    def _to_inputs_tensor(
+        self,
         coords: np.ndarray | Sequence[Sequence[float]] | torch.Tensor,
         t: np.ndarray | Sequence[float] | float | torch.Tensor,
-    ) -> tuple[np.ndarray, np.ndarray]:
-        coords_arr = np.asarray(coords, dtype=np.float64)
-        if coords_arr.ndim == 1:
-            if coords_arr.shape[0] != 3:
-                raise ValueError(f"Expected 1D coords of shape (3,), got {coords_arr.shape}")
-            coords_arr = coords_arr.reshape(1, 3)
-        elif coords_arr.ndim != 2 or coords_arr.shape[1] != 3:
-            raise ValueError(f"Expected coords of shape (N, 3), got {coords_arr.shape}")
-
-        n_points = coords_arr.shape[0]
-        t_arr = np.asarray(t, dtype=np.float64)
-        if t_arr.ndim == 0:
-            t_arr = np.full((n_points, 1), float(t_arr), dtype=np.float64)
-        elif t_arr.ndim == 1:
-            if t_arr.shape[0] != n_points:
-                raise ValueError(
-                    f"Time length ({t_arr.shape[0]}) does not match coords rows ({n_points})"
-                )
-            t_arr = t_arr.reshape(n_points, 1)
-        elif t_arr.ndim == 2 and t_arr.shape == (n_points, 1):
-            pass
+    ) -> torch.Tensor:
+        if isinstance(coords, torch.Tensor):
+            coords_t = coords.detach()
+            if coords_t.ndim == 1:
+                if coords_t.shape[0] != 3:
+                    raise ValueError(f"Expected 1D coords of shape (3,), got {tuple(coords_t.shape)}")
+                coords_t = coords_t.reshape(1, 3)
+            elif coords_t.ndim != 2 or coords_t.shape[1] != 3:
+                raise ValueError(f"Expected coords of shape (N, 3), got {tuple(coords_t.shape)}")
+            coords_t = coords_t.to(device=self.device, dtype=torch.float32)
         else:
-            raise ValueError(f"Expected t scalar, (N,), or (N, 1), got {t_arr.shape}")
+            coords_arr = np.asarray(coords, dtype=np.float32)
+            if coords_arr.ndim == 1:
+                if coords_arr.shape[0] != 3:
+                    raise ValueError(f"Expected 1D coords of shape (3,), got {coords_arr.shape}")
+                coords_arr = coords_arr.reshape(1, 3)
+            elif coords_arr.ndim != 2 or coords_arr.shape[1] != 3:
+                raise ValueError(f"Expected coords of shape (N, 3), got {coords_arr.shape}")
+            coords_t = torch.from_numpy(np.ascontiguousarray(coords_arr)).to(self.device)
 
-        if not (np.isfinite(coords_arr).all() and np.isfinite(t_arr).all()):
+        n_points = coords_t.shape[0]
+
+        if isinstance(t, torch.Tensor):
+            t_t = t.detach()
+            if t_t.ndim == 0:
+                t_t = t_t.to(device=self.device, dtype=torch.float32).expand(n_points, 1)
+            elif t_t.ndim == 1:
+                if t_t.shape[0] != n_points:
+                    raise ValueError(
+                        f"Time length ({t_t.shape[0]}) does not match coords rows ({n_points})"
+                    )
+                t_t = t_t.to(device=self.device, dtype=torch.float32).reshape(n_points, 1)
+            elif t_t.ndim == 2 and t_t.shape == (n_points, 1):
+                t_t = t_t.to(device=self.device, dtype=torch.float32)
+            else:
+                raise ValueError(f"Expected t scalar, (N,), or (N, 1), got {tuple(t_t.shape)}")
+        else:
+            t_arr = np.asarray(t, dtype=np.float32)
+            if t_arr.ndim == 0:
+                t_t = torch.full((n_points, 1), float(t_arr), device=self.device, dtype=torch.float32)
+            elif t_arr.ndim == 1:
+                if t_arr.shape[0] != n_points:
+                    raise ValueError(
+                        f"Time length ({t_arr.shape[0]}) does not match coords rows ({n_points})"
+                    )
+                t_t = torch.from_numpy(np.ascontiguousarray(t_arr.reshape(n_points, 1))).to(self.device)
+            elif t_arr.ndim == 2 and t_arr.shape == (n_points, 1):
+                t_t = torch.from_numpy(np.ascontiguousarray(t_arr)).to(self.device)
+            else:
+                raise ValueError(f"Expected t scalar, (N,), or (N, 1), got {t_arr.shape}")
+
+        if not (torch.isfinite(coords_t).all() and torch.isfinite(t_t).all()):
             raise ValueError("Input coords or t contains NaN or inf values.")
 
-        return coords_arr, t_arr
+        x_star = coords_t / self.scaling.length_ref_m
+        t_star = t_t / self.scaling.time_ref_s
+        return torch.cat([x_star, t_star], dim=1)
 
     def predict(
         self,
@@ -148,26 +177,20 @@ class PINNPredictor:
         batch_size: int | None = None,
     ) -> np.ndarray | torch.Tensor:
         """Predict temperature in Kelvin for physical coords (m) and time t (s)."""
-        self.model.eval()
-
-        coords_in = coords.detach().cpu().numpy() if isinstance(coords, torch.Tensor) else coords
-        t_in = t.detach().cpu().numpy() if isinstance(t, torch.Tensor) else t
-
-        coords_arr, t_arr = self._prepare_inputs(coords_in, t_in)
-
-        x_star = coords_arr / self.scaling.length_ref_m
-        t_star = t_arr / self.scaling.time_ref_s
-        inputs_np = np.concatenate([x_star, t_star], axis=1).astype(np.float32)
-
-        n_total = inputs_np.shape[0]
+        inputs = self._to_inputs_tensor(coords, t)
+        n_total = inputs.shape[0]
         step = n_total if batch_size is None or batch_size <= 0 else batch_size
-        outputs: list[torch.Tensor] = []
 
-        with torch.no_grad():
+        out_device = self.device if return_torch else torch.device("cpu")
+        out_k = torch.empty((n_total,), device=out_device, dtype=torch.float32)
+
+        scale_k = float(self.scaling.temp_scale_k)
+        offset_k = float(self.scaling.temp_offset_k)
+
+        with torch.inference_mode():
             for start in range(0, n_total, step):
-                batch = torch.from_numpy(inputs_np[start : start + step]).to(self.device)
-                if not torch.isfinite(batch).all():
-                    raise FloatingPointError("Non-finite nondimensional inputs encountered.")
+                end = min(start + step, n_total)
+                batch = inputs[start:end]
 
                 pred_star = self.model(batch)
                 if isinstance(pred_star, (tuple, list)):
@@ -175,13 +198,13 @@ class PINNPredictor:
                 if pred_star.ndim == 2 and pred_star.shape[1] == 1:
                     pred_star = pred_star.squeeze(1)
 
-                temp_k = pred_star * self.scaling.temp_scale_k + self.scaling.temp_offset_k
+                temp_k = pred_star * scale_k + offset_k
                 if not torch.isfinite(temp_k).all():
                     raise FloatingPointError("Model produced NaN or inf temperature predictions.")
-                outputs.append(temp_k.detach().cpu())
 
-        result = torch.cat(outputs, dim=0)
-        return result if return_torch else result.numpy()
+                out_k[start:end] = temp_k.to(device=out_device, dtype=torch.float32)
+
+        return out_k if return_torch else out_k.numpy()
 
     def learned_params(self) -> dict[str, float | None]:
         """Return (K0, K1) metadata if present in the checkpoint."""
