@@ -66,6 +66,7 @@ export default function TurbineBladeMesh({
   onProbeHover,
   onProbePin,
   onMeshLoaded,
+  onLivePredictState,
 }) {
   const groupRef = useRef(null);
   const shaderRef = useRef(null);
@@ -153,6 +154,7 @@ export default function TurbineBladeMesh({
 
     if (thermalPreset === 'pinn_live' && posAttr && posCount > 0) {
       let cancelled = false;
+      onLivePredictState?.({ loading: true, error: null });
       const coords = [];
       // Map normalized Three.js viewer coords into physical blade meters [0..0.05, 0..0.02, 0..0.10]
       for (let i = 0; i < posCount; i++) {
@@ -181,14 +183,22 @@ export default function TurbineBladeMesh({
                 COLORMAP_IDS[colormap] ?? COLORMAP_IDS.inferno;
             }
           }
+          onLivePredictState?.({ loading: false, error: null });
         })
-        .catch(() => {
-          // Keep current vertex colors if live /api/predict request fails
+        .catch((err) => {
+          if (!cancelled) {
+            onLivePredictState?.({
+              loading: false,
+              error: err?.message || 'Live /api/predict request failed',
+            });
+          }
         });
       return () => {
         cancelled = true;
       };
     }
+
+    onLivePredictState?.({ loading: false, error: null });
 
     const resolvedTemps = useV03
       ? interpolateV03Frame(v03Frames, time)
