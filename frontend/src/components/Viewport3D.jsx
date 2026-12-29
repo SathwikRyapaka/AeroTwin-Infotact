@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Canvas, useThree, useFrame } from '@react-three/fiber';
 import { OrbitControls, Grid } from '@react-three/drei';
 import * as THREE from 'three';
@@ -73,6 +73,7 @@ export default function Viewport3D({
 }) {
   const minTemp = Math.round(inletTemp * 0.45);
   const maxTemp = Math.round(inletTemp + 40);
+  const [livePredictState, setLivePredictState] = useState({ loading: false, error: null });
 
   return (
     <div className={`viewport-box ${tall ? 'viewport-box-tall' : ''}`}>
@@ -109,6 +110,7 @@ export default function Viewport3D({
           onProbeHover={onProbeHover}
           onProbePin={onProbePin}
           onMeshLoaded={onMeshLoaded}
+          onLivePredictState={setLivePredictState}
         />
 
         <Grid
@@ -127,6 +129,9 @@ export default function Viewport3D({
           ref={controlsRef}
           enableDamping
           dampingFactor={0.08}
+          rotateSpeed={0.85}
+          zoomSpeed={0.9}
+          panSpeed={0.85}
           minDistance={2.2}
           maxDistance={12}
         />
@@ -145,6 +150,16 @@ export default function Viewport3D({
               ? `API Mesh (${meshInfo.vertexCount} verts)`
               : `Procedural Fallback (${meshInfo.vertexCount} verts)`}
           </div>
+          {livePredictState.loading && (
+            <div style={{ marginTop: 4 }}>
+              <span className="pill pill-teal">Predicting via /api/predict...</span>
+            </div>
+          )}
+          {livePredictState.error && (
+            <div style={{ marginTop: 4 }}>
+              <span className="pill pill-red">PINN API: {livePredictState.error}</span>
+            </div>
+          )}
         </div>
 
         <div className="viewport-overlay overlay-top-right">
