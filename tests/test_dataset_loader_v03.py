@@ -1,5 +1,6 @@
 """Focused tests for isolated AeroTwin dataset v0.3 loader."""
 
+import os
 from pathlib import Path
 
 import pytest
@@ -13,7 +14,17 @@ from backend.data.dataset_loader_v03 import (
 )
 
 
-V03_ROOT = Path(__file__).resolve().parents[1] / "datasets" / "datasetv03"
+def _resolve_v03_root() -> Path:
+    env_dir = os.environ.get("AEROTWIN_V03_DATA_DIR")
+    if env_dir:
+        return Path(env_dir)
+    repo_relative = Path(__file__).resolve().parents[1] / "datasets" / "datasetv03"
+    if repo_relative.exists():
+        return repo_relative
+    return Path(r"C:\Users\Aasis\AeroTwin-data\datasetv03")
+
+
+V03_ROOT = _resolve_v03_root()
 
 
 def test_load_v03_config_from_root_and_data_subdir():

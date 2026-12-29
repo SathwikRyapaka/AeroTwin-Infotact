@@ -1,14 +1,17 @@
-﻿"""Inference wrapper for AeroTwin dataset v0.3 PINN checkpoints."""
+"""Inference wrapper for AeroTwin dataset v0.3 PINN checkpoints."""
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Sequence
+from typing import Any, Mapping, Sequence
 
 import numpy as np
 import torch
 import torch.nn as nn
+
+from models.pinn_model import PINN
 
 
 @dataclass(frozen=True)
@@ -51,7 +54,7 @@ class PINNPredictor:
         model: nn.Module | None = None,
         device: str | torch.device | None = None,
         scaling: V03Scaling = V03Scaling(),
-        strict_load: bool = False,
+        strict_load: bool = True,
     ) -> None:
         self.checkpoint_path = Path(checkpoint_path)
         if not self.checkpoint_path.exists():
@@ -67,40 +70,109 @@ class PINNPredictor:
         self.model = self._load_model(model=model, strict_load=strict_load)
         self.model.eval()
 
-    def _load_model(self, model: nn.Module | None, strict_load: bool) -> nn.Module:
-        payload = torch.load(self.checkpoint_path, map_location=self.device)
+    @staticmethod
+    def _parse_scaling(scale_cfg: Mapping[str, Any], default: V03Scaling) -> V03Scaling:
+        length_ref_m = float(scale_cfg.get("L_ref_m", default.length_ref_m))
+        time_ref_s = float(scale_cfg.get("t_ref_s", default.time_ref_s))
 
-        if isinstance(payload, dict):
-            self.metadata = {
-                k: v
-                for k, v in payload.items()
-                if k not in {"model_state_dict", "state_dict", "optimizer_state_dict"}
-            }
-            state_dict = (
-                payload.get("model_state_dict")
-                or payload.get("state_dict")
-                or payload
-            )
+        if "T_offset_K" in scale_cfg:
+            temp_offset_k = float(scale_cfg["T_offset_K"])
+        elif "T_offset_k" in scale_cfg:
+            temp_offset_k = float(scale_cfg["T_offset_k"])
         else:
-            state_dict = payload
+            temp_offset_k = default.temp_offset_k
 
-        scale_cfg = self.metadata.get("scaling") if isinstance(self.metadata, dict) else None
-        if isinstance(scale_cfg, dict):
-            self.scaling = V03Scaling(
-                length_ref_m=float(scale_cfg.get("L_ref_m", self.scaling.length_ref_m)),
-                time_ref_s=float(scale_cfg.get("t_ref_s", self.scaling.time_ref_s)),
-                temp_offset_k=float(scale_cfg.get("T_offset_k", self.scaling.temp_offset_k)),
-                temp_scale_k=float(scale_cfg.get("T_scale_k", self.scaling.temp_scale_k)),
+        if "T_ref_K" in scale_cfg:
+            temp_scale_k = float(scale_cfg["T_ref_K"])
+        elif "T_scale_k" in scale_cfg:
+            temp_scale_k = float(scale_cfg["T_scale_k"])
+        else:
+            temp_scale_k = default.temp_scale_k
+
+        for name, val in (
+            ("L_ref_m", length_ref_m),
+            ("t_ref_s", time_ref_s),
+            ("T_ref_K", temp_scale_k),
+        ):
+            if not math.isfinite(val) or val <= 0.0:
+                raise ValueError(f"Invalid scaling value {name}={val}; must be finite and > 0.")
+        if not math.isfinite(temp_offset_k):
+            raise ValueError(f"Invalid scaling value T_offset_K={temp_offset_k}; must be finite.")
+
+        return V03Scaling(
+            length_ref_m=length_ref_m,
+            time_ref_s=time_ref_s,
+            temp_offset_k=temp_offset_k,
+            temp_scale_k=temp_scale_k,
+        )
+
+    def _build_model_from_metadata(self, state_dict: Mapping[str, Any]) -> nn.Module:
+        model_cfg = self.metadata.get("model_config")
+        if isinstance(model_cfg, Mapping):
+            return PINN(
+                in_features=int(model_cfg.get("in_features", 4)),
+                hidden_dim=int(model_cfg.get("hidden_dim", 128)),
+                num_hidden_layers=int(
+                    model_cfg.get("num_hidden_layers", model_cfg.get("num_layers", 4))
+                ),
+                out_features=int(model_cfg.get("out_features", 1)),
+                activation=str(model_cfg.get("activation", "tanh")),
             )
 
-        if model is None:
-            arch = self.metadata.get("arch", {}) if isinstance(self.metadata, dict) else {}
-            model = ResidualMLP(
+        arch = self.metadata.get("arch")
+        if isinstance(arch, Mapping):
+            return ResidualMLP(
                 in_features=int(arch.get("in_features", 4)),
                 out_features=int(arch.get("out_features", 1)),
                 hidden_dim=int(arch.get("hidden_dim", 128)),
-                num_layers=int(arch.get("num_layers", 4)),
+                num_layers=int(arch.get("num_layers", arch.get("num_hidden_layers", 4))),
             )
+
+        sd_keys = list(state_dict.keys())
+        if any(str(k).startswith("network.") for k in sd_keys):
+            raise ValueError(
+                "Checkpoint contains 'network.*' weights but is missing 'model_config' metadata "
+                "required to reconstruct models.pinn_model.PINN."
+            )
+
+        return ResidualMLP()
+
+    def _load_model(self, model: nn.Module | None, strict_load: bool) -> nn.Module:
+        payload = torch.load(self.checkpoint_path, map_location=self.device, weights_only=False)
+
+        if not isinstance(payload, Mapping):
+            raise ValueError(
+                f"Expected checkpoint mapping at {self.checkpoint_path}, got {type(payload).__name__}."
+            )
+
+        self.metadata = {
+            k: v
+            for k, v in payload.items()
+            if k not in {"model_state_dict", "state_dict", "optimizer_state_dict"}
+        }
+
+        if "model_state_dict" in payload and payload["model_state_dict"] is not None:
+            state_dict = payload["model_state_dict"]
+        elif "state_dict" in payload and payload["state_dict"] is not None:
+            state_dict = payload["state_dict"]
+        else:
+            if all(isinstance(v, torch.Tensor) for v in payload.values()) and len(payload) > 0:
+                state_dict = payload
+            else:
+                raise ValueError(
+                    f"Checkpoint {self.checkpoint_path} does not contain a valid "
+                    "'model_state_dict' or 'state_dict'."
+                )
+
+        if not isinstance(state_dict, Mapping) or len(state_dict) == 0:
+            raise ValueError(f"Checkpoint {self.checkpoint_path} contains an empty or invalid state_dict.")
+
+        scale_cfg = self.metadata.get("scaling")
+        if isinstance(scale_cfg, Mapping):
+            self.scaling = self._parse_scaling(scale_cfg, self.scaling)
+
+        if model is None:
+            model = self._build_model_from_metadata(state_dict)
 
         model = model.to(self.device)
         model.load_state_dict(state_dict, strict=strict_load)
@@ -209,8 +281,32 @@ class PINNPredictor:
     def learned_params(self) -> dict[str, float | None]:
         """Return (K0, K1) metadata if present in the checkpoint."""
         params: dict[str, float | None] = {"K0": None, "K1": None}
-        for key in ("K0", "K1", "k0_est", "k1_est"):
+
+        # Check actual v0.3 training keys first, then legacy aliases.
+        for key in ("k0_hat", "K0", "k0_est"):
             if key in self.metadata and self.metadata[key] is not None:
-                norm_key = "K0" if key.lower().startswith("k0") else "K1"
-                params[norm_key] = float(self.metadata[key])
+                params["K0"] = float(self.metadata[key])
+                break
+        for key in ("k1_hat", "K1", "k1_est"):
+            if key in self.metadata and self.metadata[key] is not None:
+                params["K1"] = float(self.metadata[key])
+                break
+
+        phys_sd = self.metadata.get("physics_state_dict")
+        if isinstance(phys_sd, Mapping):
+            if (
+                params["K0"] is None
+                and "k0_init" in phys_sd
+                and "log_k0_ratio" in phys_sd
+            ):
+                k0_val = float(phys_sd["k0_init"]) * math.exp(float(phys_sd["log_k0_ratio"]))
+                params["K0"] = k0_val
+            if (
+                params["K1"] is None
+                and "k1_init" in phys_sd
+                and "log_k1_ratio" in phys_sd
+            ):
+                k1_val = float(phys_sd["k1_init"]) * math.exp(float(phys_sd["log_k1_ratio"]))
+                params["K1"] = k1_val
+
         return params
