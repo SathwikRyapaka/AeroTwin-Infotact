@@ -1,6 +1,7 @@
 """Smoke tests for isolated AeroTwin v0.3 PINN training entry point."""
 
 import json
+import os
 from pathlib import Path
 
 import pytest
@@ -13,7 +14,17 @@ from backend.ml.train_pinn_v03 import (
 )
 
 
-V03_ROOT = str(Path(__file__).resolve().parents[1] / "datasets" / "datasetv03")
+def _resolve_v03_root() -> str:
+    env_dir = os.environ.get("AEROTWIN_V03_DATA_DIR")
+    if env_dir:
+        return env_dir
+    repo_relative = Path(__file__).resolve().parents[1] / "datasets" / "datasetv03"
+    if repo_relative.exists():
+        return str(repo_relative)
+    return r"C:\Users\Aasis\AeroTwin-data\datasetv03"
+
+
+V03_ROOT = _resolve_v03_root()
 
 
 def test_create_training_batch_preserves_metadata_alignment():
