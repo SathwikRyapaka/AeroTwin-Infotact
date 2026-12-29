@@ -1,0 +1,121 @@
+{
+  "forward": {
+    "day": 20,
+    "role": "forward",
+    "mode": "forward",
+    "schema_version": "pinn-v0.3",
+    "exported_at_utc": "2026-12-29T14:53:05.954983+00:00",
+    "source_checkpoint": "results/pinn_v03_lbfgs/pinn_v03_model.pt",
+    "output_checkpoint": "results/pinn_v03_final_day20/forward_pinn_v03_final.pt",
+    "status": "finalized_forward_lbfgs",
+    "git_commit": "863e3da",
+    "git_dirty": true,
+    "alpha_est": 3.199865161756073e-06,
+    "alpha_est_units": "m^2/s (at T_ref=300 K: k0_hat / (rho * CP0))",
+    "alpha_ref": 3.1998652688307863e-06,
+    "alpha_rel_error": 3.3462256833636785e-08,
+    "alpha_est_700K": 4.220159541594405e-06,
+    "k0_init": 11.4,
+    "k1_init": 0.016,
+    "k0_hat": 11.399999618530273,
+    "k1_hat": 0.01600000075995922,
+    "k0_rel_error": 3.3462256747172925e-08,
+    "k1_rel_error": 4.749745128457272e-08,
+    "residual_norm": 0.046693639784963555,
+    "residual_norm_definition": "RMS PDE residual sqrt(loss_pde) from final logged Adam epoch (epoch 2000, pre-L-BFGS)",
+    "residual_breakdown": {
+      "source_stage": "adam_epoch_2000_pre_lbfgs",
+      "epoch": 2000,
+      "pde_rms": 0.046693639784963555,
+      "boundary_rms": 0.07265797633509481,
+      "initial_rms": 0.020182213155019495,
+      "data_rms": 0.015028217143194779,
+      "combined_physics_rms": 0.08869497871533524,
+      "weighted_total_loss": 0.131911501288414
+    },
+    "training": {
+      "epochs": 2000,
+      "lbfgs_steps": 50,
+      "lr": 0.001,
+      "lr_phys": null,
+      "loss_weights": {
+        "data": 2.0,
+        "pde": 10.0,
+        "boundary": 20.0,
+        "initial": 10.0
+      },
+      "seed": 42
+    },
+    "validation_overall": {
+      "MAE_K": 9.91148567199707,
+      "MSE_K2": 250.80294799804688,
+      "RMSE_K": 15.836759390672288,
+      "Relative_L2": 0.02563384175300598,
+      "count": 280544
+    },
+    "caveats": [
+      "residual_norm is computed from epoch-2000 Adam history (pre-50-step L-BFGS).",
+      "Material linear fits are prototype assumptions; peak validation T (~1175.5 K) exceeds ~970 K Inconel 718 service limit."
+    ]
+  },
+  "inverse": {
+    "day": 20,
+    "role": "inverse",
+    "mode": "inverse",
+    "schema_version": "pinn-v0.3",
+    "exported_at_utc": "2026-12-29T14:53:05.967043+00:00",
+    "source_checkpoint": "results/pinn_v03_inverse_anchored/pinn_v03_model.pt",
+    "output_checkpoint": "results/pinn_v03_final_day20/inverse_pinn_v03_final.pt",
+    "status": "finalized_inverse_lbfgs_anchored_init",
+    "git_commit": "863e3da",
+    "git_dirty": true,
+    "alpha_est": 3.5543119076044386e-06,
+    "alpha_est_units": "m^2/s (at T_ref=300 K: k0_hat / (rho * CP0))",
+    "alpha_ref": 3.1998652688307863e-06,
+    "alpha_rel_error": 0.11076923838832914,
+    "alpha_est_700K": 4.787511896332191e-06,
+    "k0_init": 11.4,
+    "k1_init": 0.016,
+    "k0_hat": 12.662769317626953,
+    "k1_hat": 0.01882559433579445,
+    "k0_rel_error": 0.11076923838832918,
+    "k1_rel_error": 0.17659964598715303,
+    "residual_norm": 0.042821669003496356,
+    "residual_norm_definition": "RMS PDE residual sqrt(loss_pde) from final logged Adam epoch (epoch 2000, pre-L-BFGS)",
+    "residual_breakdown": {
+      "source_stage": "adam_epoch_2000_pre_lbfgs",
+      "epoch": 2000,
+      "pde_rms": 0.042821669003496356,
+      "boundary_rms": 0.05944147600211346,
+      "initial_rms": 0.023752996020841403,
+      "data_rms": 0.010583317099556861,
+      "combined_physics_rms": 0.07701421443812134,
+      "weighted_total_loss": 0.09486880153417587
+    },
+    "training": {
+      "epochs": 2000,
+      "lbfgs_steps": 50,
+      "lr": 0.001,
+      "lr_phys": 0.001,
+      "loss_weights": {
+        "data": 2.0,
+        "pde": 10.0,
+        "boundary": 20.0,
+        "initial": 10.0
+      },
+      "seed": 42
+    },
+    "validation_overall": {
+      "MAE_K": 10.492993354797363,
+      "MSE_K2": 257.8581848144531,
+      "RMSE_K": 16.05796328350682,
+      "Relative_L2": 0.025991879403591156,
+      "count": 280544
+    },
+    "caveats": [
+      "Initialized at true reference (k0_init=11.4, k1_init=0.016); K0 (+11.08%) and K1 (+17.66%) remain above the <5% inverse target.",
+      "residual_norm is computed from epoch-2000 Adam history (pre-50-step L-BFGS).",
+      "Protected baseline results/pinn_v03_full_inverse/ was left untouched."
+    ]
+  }
+}
