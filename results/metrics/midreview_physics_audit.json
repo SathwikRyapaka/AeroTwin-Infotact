@@ -1,0 +1,12 @@
+{
+  "model_version": "pinn-v0.3",
+  "sensor_free_points_audited": 500,
+  "sensor_free_mean_abs_nondim_residual": 0.11195267736911774,
+  "sensor_free_rms_nondim_residual": 0.13424213230609894,
+  "robin_surface_flux_relative_gap": 1.395715355873108,
+  "v03_val_rmse_k": 60.24928283691406,
+  "v03_val_rel_l2": 0.09747564047574997,
+  "analytical_initial_pde_mse": 0.005413285922259092,
+  "analytical_final_pde_mse": 0.0005801382940262556,
+  "analytical_rmse": 273.587646484375
+}

@@ -1,0 +1,94 @@
+{
+  "schema_version": "pinn-v0.3",
+  "mode": "forward",
+  "sensor_file": "sensors_30_noise02K.csv",
+  "model_config": {
+    "in_features": 4,
+    "hidden_dim": 128,
+    "num_hidden_layers": 4,
+    "out_features": 1,
+    "activation": "tanh"
+  },
+  "scaling": {
+    "L_ref_m": 0.01,
+    "t_ref_s": 10.0,
+    "T_ref_K": 1000.0,
+    "T_offset_K": 300.0,
+    "raw_T": "(T-300)/1000",
+    "note": "one common length for all axes"
+  },
+  "material_reference": {
+    "K0": 11.4,
+    "K1": 0.016,
+    "CP0": 435.0,
+    "CP1": 0.2,
+    "rho": 8190.0
+  },
+  "k0_init": 11.4,
+  "k1_init": 0.016,
+  "k0_hat": 11.399999618530273,
+  "k1_hat": 0.01600000075995922,
+  "loss_weights": {
+    "data": 2.0,
+    "pde": 10.0,
+    "boundary": 20.0,
+    "initial": 10.0
+  },
+  "seed": 42,
+  "epochs": 2000,
+  "lr": 0.001,
+  "lr_phys": null,
+  "lbfgs_steps": 50,
+  "metrics": {
+    "overall": {
+      "MAE_K": 9.91148567199707,
+      "MSE_K2": 250.80294799804688,
+      "RMSE_K": 15.836759390672288,
+      "Relative_L2": 0.02563384175300598,
+      "count": 280544
+    },
+    "by_time": {
+      "1s": {
+        "MAE_K": 15.40135383605957,
+        "MSE_K2": 720.6637573242188,
+        "RMSE_K": 26.845181268231713,
+        "Relative_L2": 0.08093010634183884,
+        "count": 25504
+      },
+      "2s": {
+        "MAE_K": 11.885300636291504,
+        "MSE_K2": 353.5326232910156,
+        "RMSE_K": 18.802463224030397,
+        "Relative_L2": 0.04359680786728859,
+        "count": 25504
+      },
+      "5s": {
+        "MAE_K": 8.50387954711914,
+        "MSE_K2": 127.84071350097656,
+        "RMSE_K": 11.306666772350574,
+        "Relative_L2": 0.01801210269331932,
+        "count": 25504
+      },
+      "10s": {
+        "MAE_K": 7.232905864715576,
+        "MSE_K2": 80.29669952392578,
+        "RMSE_K": 8.960842567745836,
+        "Relative_L2": 0.01094526331871748,
+        "count": 25504
+      }
+    },
+    "surface_only": {
+      "MAE_K": 11.988049507141113,
+      "MSE_K2": 375.1275939941406,
+      "RMSE_K": 19.368210913611527,
+      "Relative_L2": 0.029008403420448303,
+      "count": 120252
+    },
+    "T_true_below_300K_count": 495,
+    "T_true_min_K": 298.7809143066406,
+    "T_true_max_K": 1175.5059814453125,
+    "T_pred_min_K": 209.2274169921875,
+    "T_pred_max_K": 1154.641845703125
+  },
+  "provenance_note": "Assumption-based nonlinear prototype (unverified linear fits for K0, K1, CP0, CP1; peak validation temperature ~1175.5 K exceeds ~970 K Inconel 718 service limit)."
+}

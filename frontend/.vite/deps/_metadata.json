@@ -1,0 +1,88 @@
+{
+  "hash": "ce12263d",
+  "configHash": "eb9e6409",
+  "lockfileHash": "2e1643dd",
+  "browserHash": "46664b0f",
+  "optimized": {
+    "react": {
+      "src": "../../node_modules/react/index.js",
+      "file": "react.js",
+      "fileHash": "65f05f7e",
+      "needsInterop": true
+    },
+    "react-dom/client": {
+      "src": "../../node_modules/react-dom/client.js",
+      "file": "react-dom_client.js",
+      "fileHash": "51f4862f",
+      "needsInterop": true
+    },
+    "react-router-dom": {
+      "src": "../../node_modules/react-router-dom/dist/index.mjs",
+      "file": "react-router-dom.js",
+      "fileHash": "9a365ef8",
+      "needsInterop": false
+    },
+    "lucide-react": {
+      "src": "../../node_modules/lucide-react/dist/esm/lucide-react.js",
+      "file": "lucide-react.js",
+      "fileHash": "2f446eb4",
+      "needsInterop": false
+    },
+    "plotly.js/dist/plotly": {
+      "src": "../../node_modules/plotly.js/dist/plotly.js",
+      "file": "plotly__js_dist_plotly.js",
+      "fileHash": "63f5f667",
+      "needsInterop": true
+    },
+    "@react-three/fiber": {
+      "src": "../../node_modules/@react-three/fiber/dist/react-three-fiber.esm.js",
+      "file": "@react-three_fiber.js",
+      "fileHash": "cd6514b0",
+      "needsInterop": false
+    },
+    "@react-three/drei": {
+      "src": "../../node_modules/@react-three/drei/index.js",
+      "file": "@react-three_drei.js",
+      "fileHash": "5c920a3d",
+      "needsInterop": false
+    },
+    "three": {
+      "src": "../../node_modules/three/build/three.module.js",
+      "file": "three.js",
+      "fileHash": "1b65fe1d",
+      "needsInterop": false
+    }
+  },
+  "chunks": {
+    "hls-CBOFV7UO": {
+      "file": "hls-CBOFV7UO.js"
+    },
+    "vision_bundle-CLHVUQTO": {
+      "file": "vision_bundle-CLHVUQTO.js"
+    },
+    "chunk-MAIFAFDM": {
+      "file": "chunk-MAIFAFDM.js"
+    },
+    "chunk-5AQP3WDJ": {
+      "file": "chunk-5AQP3WDJ.js"
+    },
+    "chunk-YP4NGZVZ": {
+      "file": "chunk-YP4NGZVZ.js"
+    },
+    "chunk-M23RETDK": {
+      "file": "chunk-M23RETDK.js"
+    },
+    "chunk-Y7AWLA4Y": {
+      "file": "chunk-Y7AWLA4Y.js"
+    },
+    "chunk-4YFKHVIQ": {
+      "file": "chunk-4YFKHVIQ.js"
+    },
+    "chunk-TLWDJGXO": {
+      "file": "chunk-TLWDJGXO.js"
+    },
+    "chunk-DC5AMYBS": {
+      "file": "chunk-DC5AMYBS.js"
+    }
+  }
+}

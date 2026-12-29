@@ -1,0 +1,18 @@
+venv/
+__pycache__/
+*.pyc
+# ML model checkpoints
+results/*.pt
+# Local v0.3 scratch / backups / checkpoints
+*.pre_surface_mask_backup
+train_script_review.txt
+experiments/
+results/*.pt
+results/**/*.pt
+results/pinn_smoke_test/
+results/pinn_trial_100/
+
+# Secrets & local SQLite databases
+.env
+backend/.env
+*.db

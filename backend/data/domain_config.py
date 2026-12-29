@@ -8,7 +8,7 @@ Units: coordinates m, time s, temperature K, k W/(m K),
 rho kg/m^3, cp J/(kg K), alpha m^2/s.
 """
 
-from typing import Optional, TypedDict
+from typing import Dict, Optional, TypedDict
 
 
 class AxisBounds(TypedDict):
@@ -18,7 +18,7 @@ class AxisBounds(TypedDict):
 
 # Fill from the axis-aligned bounding box of the actual CAD model.
 # Convert CAD dimensions to metres. None means not yet measured.
-DOMAIN_BOUNDS_M: dict[str, AxisBounds] = {
+DOMAIN_BOUNDS_M: Dict[str, AxisBounds] = {
     "x": {"min": None, "max": None},
     "y": {"min": None, "max": None},
     "z": {"min": None, "max": None},
@@ -41,6 +41,30 @@ SPECIFIC_HEAT_J_KG_K: Optional[float] = None
 
 # Derived from k / (rho * cp); remains None until material data are supplied.
 THERMAL_DIFFUSIVITY_M2_S: Optional[float] = None
+
+# Dataset v0.3 Inconel 718-like temperature-dependent material & scaling constants
+# k(T) = V03_K0 + V03_K1 * (T - 300) W/(m K)
+# cp(T) = V03_CP0 + V03_CP1 * (T - 300) J/(kg K)
+V03_MATERIAL_NAME = "Inconel 718-like (Dataset v0.3)"
+V03_K0 = 11.4
+V03_K1 = 0.016
+V03_CP0 = 435.0
+V03_CP1 = 0.20
+V03_RHO = 8190.0
+V03_L_REF_M = 0.01
+V03_T_REF_S = 10.0
+V03_T_BASE_K = 300.0
+V03_T_SCALE_K = 1000.0
+
+
+def k_of_T(temp_k: float) -> float:
+    """Dataset v0.3 temperature-dependent thermal conductivity k(T) in W/(m K)."""
+    return V03_K0 + V03_K1 * (temp_k - V03_T_BASE_K)
+
+
+def cp_of_T(temp_k: float) -> float:
+    """Dataset v0.3 temperature-dependent specific heat cp(T) in J/(kg K)."""
+    return V03_CP0 + V03_CP1 * (temp_k - V03_T_BASE_K)
 
 
 def calculate_thermal_diffusivity(
