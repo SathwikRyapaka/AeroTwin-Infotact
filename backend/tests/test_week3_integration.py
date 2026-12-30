@@ -84,3 +84,19 @@ def test_coordinate_scaling_and_12_sensor_dataset():
         rows = list(csv.DictReader(handle))
     assert len(rows) == 240
     assert len({r["sensor_id"] for r in rows}) == 12
+
+
+def test_api_inverse_discover_and_cfd_benchmark(client: TestClient):
+    inv_resp = client.post("/api/inverse/discover")
+    assert inv_resp.status_code == 200
+    inv = inv_resp.json()
+    assert inv["sensor_validation"]["valid"] is True
+    assert inv["within_5pct_tolerance"] is True
+    assert inv["discovered"]["alpha_error_pct"] < 5.0
+    assert len(inv["trajectory"]) >= 20
+
+    bench_resp = client.get("/api/benchmark/cfd")
+    assert bench_resp.status_code == 200
+    bench = bench_resp.json()
+    assert bench["pinn_inference_2500_pts_ms"] < 50.0
+    assert bench["speedup_vs_fem"] > 100.0

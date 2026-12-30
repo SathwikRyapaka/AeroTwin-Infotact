@@ -74,10 +74,24 @@ export default function Viewport3D({
   const minTemp = Math.round(inletTemp * 0.45);
   const maxTemp = Math.round(inletTemp + 40);
   const [livePredictState, setLivePredictState] = useState({ loading: false, error: null });
+  const viewportRef = useRef(null);
+
+  const handleExportSnapshot = () => {
+    const canvas = viewportRef.current?.querySelector('canvas');
+    if (!canvas) return;
+    const link = document.createElement('a');
+    link.download = `aerotwin-blade-t${time.toFixed(2)}s.png`;
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+  };
 
   return (
-    <div className={`viewport-box ${tall ? 'viewport-box-tall' : ''}`}>
-      <Canvas camera={{ position: CAMERA_PRESETS.iso.position, fov: 42 }} shadows>
+    <div ref={viewportRef} className={`viewport-box ${tall ? 'viewport-box-tall' : ''}`}>
+      <Canvas
+        camera={{ position: CAMERA_PRESETS.iso.position, fov: 42 }}
+        gl={{ preserveDrawingBuffer: true }}
+        shadows
+      >
         <color attach="background" args={['#073b3a']} />
         <ambientLight intensity={0.78} color="#f6f5f0" />
         <directionalLight position={[6, 8, 5]} intensity={1.45} color="#ffffff" castShadow />
@@ -173,6 +187,14 @@ export default function Viewport3D({
               {preset.label}
             </button>
           ))}
+          <button
+            type="button"
+            className="btn btn-sm"
+            onClick={handleExportSnapshot}
+            title="Export 3D Thermal Snapshot (PNG)"
+          >
+            Export PNG
+          </button>
         </div>
       </div>
 

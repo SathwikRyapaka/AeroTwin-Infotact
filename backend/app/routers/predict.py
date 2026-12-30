@@ -16,6 +16,10 @@ from app.schemas import (
     ThermalPredictionResponse,
 )
 from ml.inference import PINNPredictor
+from ml.inverse_service import (
+    generate_cfd_vs_pinn_benchmark,
+    run_inverse_discovery,
+)
 from ml.pinn_service import PINNService
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -49,10 +53,19 @@ def _run_prediction(
     if predictor is not None:
         start = time.perf_counter()
         coords_arr = np.asarray(coords, dtype=np.float64)
+        n_coords = len(coords_arr)
+        n_steps = len(time_steps)
+
+        # Single vectorized torch.no_grad() batch across all (N * T) space-time points
+        tiled_coords = np.tile(coords_arr, (n_steps, 1))
+        tiled_times = np.repeat(np.asarray(time_steps, dtype=np.float64), n_coords)
+        all_temps = np.asarray(predictor.predict(tiled_coords, tiled_times), dtype=np.float64).reshape(
+            n_steps, n_coords
+        )
+
         fields: List[Dict[str, Any]] = []
-        for t_val in time_steps:
-            temps = np.asarray(predictor.predict(coords_arr, float(t_val)), dtype=np.float64).reshape(-1)
-            temps_list = [float(v) for v in temps]
+        for idx, t_val in enumerate(time_steps):
+            temps_list = [float(v) for v in all_temps[idx]]
             fields.append(
                 {
                     "t": float(t_val),
@@ -146,3 +159,22 @@ def get_training_metrics() -> Dict[str, Any]:
         "history": history_data.get("history", []),
         "audit": audit_data,
     }
+
+
+@router.post("/api/inverse/discover")
+@router.get("/api/inverse/discover")
+def discover_inverse_parameters(epochs: int = 40) -> Dict[str, Any]:
+    """Run or fetch inverse PINN parameter discovery (Inconel-718 alpha, K0, K1)."""
+    cached_path = _METRICS_DIR / "inverse_discovery_results.json"
+    if cached_path.exists() and epochs == 40:
+        return json.loads(cached_path.read_text(encoding="utf-8"))
+    return run_inverse_discovery(epochs=max(10, min(epochs, 200)))
+
+
+@router.get("/api/benchmark/cfd")
+def get_cfd_benchmark() -> Dict[str, Any]:
+    """Return CFD vs PINN reference timing and accuracy benchmark metrics."""
+    bench_path = _METRICS_DIR / "cfd_vs_pinn_benchmark.json"
+    if bench_path.exists():
+        return json.loads(bench_path.read_text(encoding="utf-8"))
+    return generate_cfd_vs_pinn_benchmark()
