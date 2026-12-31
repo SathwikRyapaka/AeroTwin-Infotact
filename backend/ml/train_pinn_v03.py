@@ -69,7 +69,29 @@ def set_seed(seed: int) -> None:
     random.seed(seed)
     np.random.seed(seed)
     torch.manual_seed(seed)
+def resolve_device(requested_device: str) -> torch.device:
+    """Resolve automatic or explicitly requested PyTorch device."""
 
+    if requested_device == "auto":
+        selected = torch.device(
+            "cuda" if torch.cuda.is_available() else "cpu"
+        )
+    else:
+        selected = torch.device(requested_device)
+
+    if selected.type == "cuda" and not torch.cuda.is_available():
+        raise RuntimeError(
+            f"CUDA device '{requested_device}' was requested, "
+            "but CUDA is unavailable in this PyTorch environment."
+        )
+
+    if selected.type == "cuda" and selected.index is not None:
+        if selected.index >= torch.cuda.device_count():
+            raise RuntimeError(
+                f"CUDA device index {selected.index} is unavailable."
+            )
+
+    return selected
 
 def _assert_output_dir_safe(output_dir: Path) -> None:
     resolved = output_dir.resolve()
@@ -225,7 +247,14 @@ def train_v03(args: argparse.Namespace) -> Dict[str, object]:
         output_dir = PROJECT_ROOT / output_dir
     _assert_output_dir_safe(output_dir)
 
-    device = torch.device(args.device)
+    device = resolve_device(args.device)
+
+    print(f"Selected training device: {device}")
+
+    if device.type == "cuda":
+        print(f"GPU: {torch.cuda.get_device_name(device)}")
+
+    print("Training precision: float32")
     config = load_v03_config(args.data_dir)
     scaling = config["scaling"]
     mat_ref = config["material"]
@@ -493,7 +522,11 @@ def parse_arguments(argv: Optional[list[str]] = None) -> argparse.Namespace:
     parser.add_argument("--grad-clip-phys", type=float, default=1.0)
     parser.add_argument("--log-every", type=int, default=100)
     parser.add_argument("--seed", type=int, default=42)
-    parser.add_argument("--device", default="cpu")
+    parser.add_argument(
+        "--device",
+        default="auto",
+        help="Training device: auto, cpu, cuda, or an explicit CUDA device."
+    )
 
     args = parser.parse_args(argv)
 
