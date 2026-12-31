@@ -1,0 +1,60 @@
+{
+  "rms_change_K": {
+    "K0_plus10pct": 2.9714755714057377,
+    "K1_plus50pct": 5.728543498382901
+  },
+  "max_change_K": {
+    "K0_plus10pct": 6.48089599609375,
+    "K1_plus50pct": 19.8157958984375
+  },
+  "cramer_rao": {
+    "5_sensors_2K": {
+      "K0_std_alone_pct": 0.5886936065310778,
+      "K0_std_with_K1_unknown_pct": 1.4306402795387325,
+      "K1_std_with_K0_unknown_pct": 4.755474128527558,
+      "corr_K0_K1": -0.9114144519632073
+    },
+    "5_sensors_10K": {
+      "K0_std_alone_pct": 2.9434680326553893,
+      "K0_std_with_K1_unknown_pct": 7.153201397693662,
+      "K1_std_with_K0_unknown_pct": 23.777370642637788,
+      "corr_K0_K1": -0.911414451963207
+    },
+    "10_sensors_2K": {
+      "K0_std_alone_pct": 0.45784002227968185,
+      "K0_std_with_K1_unknown_pct": 1.1334530405864471,
+      "K1_std_with_K0_unknown_pct": 3.796804332922709,
+      "corr_K0_K1": -0.914788207686736
+    },
+    "10_sensors_10K": {
+      "K0_std_alone_pct": 2.2892001113984093,
+      "K0_std_with_K1_unknown_pct": 5.667265202932237,
+      "K1_std_with_K0_unknown_pct": 18.984021664613547,
+      "corr_K0_K1": -0.9147882076867361
+    },
+    "30_sensors_2K": {
+      "K0_std_alone_pct": 0.29045923867750983,
+      "K0_std_with_K1_unknown_pct": 0.5895237803838689,
+      "K1_std_with_K0_unknown_pct": 1.616435686945817,
+      "corr_K0_K1": -0.870198398237921
+    },
+    "30_sensors_10K": {
+      "K0_std_alone_pct": 1.4522961933875491,
+      "K0_std_with_K1_unknown_pct": 2.947618901919346,
+      "K1_std_with_K0_unknown_pct": 8.082178434729089,
+      "corr_K0_K1": -0.8701983982379213
+    },
+    "60_sensors_2K": {
+      "K0_std_alone_pct": 0.18426602810062442,
+      "K0_std_with_K1_unknown_pct": 0.38102265926202217,
+      "K1_std_with_K0_unknown_pct": 0.9453354065365956,
+      "corr_K0_K1": -0.8752840860841233
+    },
+    "60_sensors_10K": {
+      "K0_std_alone_pct": 0.9213301405031222,
+      "K0_std_with_K1_unknown_pct": 1.90511329631011,
+      "K1_std_with_K0_unknown_pct": 4.726677032682977,
+      "corr_K0_K1": -0.8752840860841234
+    }
+  }
+}
