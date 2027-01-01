@@ -52,15 +52,19 @@ pipeline {
                                     if (Test-Path $venvDir) { Remove-Item $venvDir -Recurse -Force -ErrorAction SilentlyContinue }
                                     & $py -m venv --system-site-packages $venvDir
                                   }
-                                  $reqMarker = "$venvDir\\req_hash.txt"
-                                  $reqHash = if (Test-Path "backend/requirements.txt") { (Get-FileHash "backend/requirements.txt" -Algorithm SHA256).Hash } else { "none" }
-                                  $prevHash = if (Test-Path $reqMarker) { Get-Content $reqMarker -Raw } else { "" }
-                                  if ($reqHash -ne $prevHash.Trim()) {
-                                    if (Test-Path "backend/requirements.txt") {
+                                  if (Test-Path "backend/requirements.txt") {
+                                    $reqMarker = "$venvDir\\req_hash.txt"
+                                    $reqHash = (Get-FileHash "backend/requirements.txt" -Algorithm SHA256).Hash
+                                    $prevHash = if (Test-Path $reqMarker) { Get-Content $reqMarker -Raw } else { "" }
+                                    if ($reqHash -ne $prevHash.Trim()) {
                                       & "$venvDir\\Scripts\\python.exe" -m pip install -q -r backend/requirements.txt
+                                      & "$venvDir\\Scripts\\python.exe" -m pip install -q pytest-xdist
+                                      $reqHash | Set-Content $reqMarker
                                     }
-                                    & "$venvDir\\Scripts\\python.exe" -m pip install -q pytest-xdist
-                                    $reqHash | Set-Content $reqMarker
+                                  }
+                                  & "$venvDir\\Scripts\\python.exe" -m compileall -q backend/app backend/data backend/ml models
+                                  if (Test-Path "backend/data/verify_reproducibility.py") {
+                                    & "$venvDir\\Scripts\\python.exe" backend/data/verify_reproducibility.py | Out-Null
                                   }
                                   $testPaths = @()
                                   if (Test-Path "backend/tests") { $testPaths += "backend/tests/" }
