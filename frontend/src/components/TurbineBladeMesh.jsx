@@ -10,6 +10,7 @@ import {
 import { applyVertexThermalColors } from '../utils/thermalColorizer';
 import { generatePresetTemperatures } from '../utils/thermalPresets';
 import { postApiPredictSequence } from '../services/api';
+import { useDebounce } from '../utils/useDebounce';
 import {
   COLORMAP_IDS,
   thermalVertexShader,
@@ -86,6 +87,11 @@ export default function TurbineBladeMesh({
 
   const shaderUniforms = useMemo(() => createThermalShaderUniforms(), []);
 
+  const debouncedTwist = useDebounce(twistDegrees, 160);
+  const debouncedTaper = useDebounce(tipTaper, 160);
+  const debouncedInlet = useDebounce(inletTemp, 180);
+  const debouncedConductivity = useDebounce(conductivity, 180);
+
   useEffect(() => {
     const controller = new AbortController();
     let active = true;
@@ -100,8 +106,8 @@ export default function TurbineBladeMesh({
     Promise.all([
       loadBladeMesh({
         meshSource,
-        twistDegrees,
-        tipTaper,
+        twistDegrees: debouncedTwist,
+        tipTaper: debouncedTaper,
         spanSegments,
         chordSegments,
         signal: controller.signal,
@@ -136,7 +142,7 @@ export default function TurbineBladeMesh({
       active = false;
       controller.abort();
     };
-  }, [meshSource, twistDegrees, tipTaper, spanSegments, chordSegments, onMeshLoaded]);
+  }, [meshSource, debouncedTwist, debouncedTaper, spanSegments, chordSegments, onMeshLoaded]);
 
   useEffect(() => {
     return () => {
@@ -168,8 +174,8 @@ export default function TurbineBladeMesh({
       tStart: 0.0,
       tEnd: 10.0,
       numSteps: 21,
-      inletTemp,
-      conductivity,
+      inletTemp: debouncedInlet,
+      conductivity: debouncedConductivity,
     })
       .then((res) => {
         if (cancelled) return;
@@ -195,7 +201,7 @@ export default function TurbineBladeMesh({
     return () => {
       cancelled = true;
     };
-  }, [geometry, thermalPreset, inletTemp, conductivity, onLivePredictState]);
+  }, [geometry, thermalPreset, debouncedInlet, debouncedConductivity, onLivePredictState]);
 
   useEffect(() => {
     const posAttr = geometry?.getAttribute('position');

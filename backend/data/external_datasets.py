@@ -199,11 +199,13 @@ def get_dataset_v03_mesh() -> Dict[str, List]:
 
 def get_dataset_v03_frames() -> Dict[str, Any]:
     """Return Dataset v0.3 FEM Kelvin temperature frames across 21 time steps (0..10s)."""
+    if "frames_resp" in _V03_CACHE:
+        return _V03_CACHE["frames_resp"]
     raw = _load_v03_viewer_json()
-    temps = raw["T"]
+    temps = [[round(float(val), 2) for val in frame] for frame in raw["T"]]
     min_k = min(min(frame) for frame in temps)
     max_k = max(max(frame) for frame in temps)
-    return {
+    _V03_CACHE["frames_resp"] = {
         "units": raw.get("units", "metres"),
         "times": raw["times"],
         "frames": temps,
@@ -211,3 +213,4 @@ def get_dataset_v03_frames() -> Dict[str, Any]:
         "max_temp_k": float(max_k),
         "vertex_count": len(raw["vertices"]),
     }
+    return _V03_CACHE["frames_resp"]

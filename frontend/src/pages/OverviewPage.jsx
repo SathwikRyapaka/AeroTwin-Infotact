@@ -101,35 +101,45 @@ export default function OverviewPage() {
             <Activity size={15} color="#13c4c2" />
           </div>
           <div className="kpi-value">{isPlaying ? 'Running' : 'Ready'}</div>
-          <div className="kpi-meta tech-num">t = {time.toFixed(2)} s / {duration.toFixed(1)} s</div>
+          <div className="kpi-meta tech-num">
+            t = {time.toFixed(2)} / {duration.toFixed(0)} s • {meshInfo.vertexCount.toLocaleString()} verts
+          </div>
         </div>
 
         <div className="kpi-card">
           <div className="kpi-label">
-            <span>Inlet Gas Temperature</span>
+            <span>{hoverProbe || pinnedProbe ? 'Live Surface Probe' : 'Inlet Gas Temperature'}</span>
             <Thermometer size={15} color="#d4a017" />
           </div>
-          <div className="kpi-value" style={{ color: '#d4a017' }}>{formatTemp(inletTemp)}</div>
-          <div className="kpi-meta">Convective boundary T_in</div>
+          <div className="kpi-value" style={{ color: '#d4a017' }}>
+            {formatTemp((hoverProbe || pinnedProbe)?.temperatureK ?? inletTemp)}
+          </div>
+          <div className="kpi-meta">
+            T_in = {formatTemp(inletTemp)} • Twist {twistDegrees}&deg;
+          </div>
         </div>
 
         <div className="kpi-card">
           <div className="kpi-label">
-            <span>Thermal Conductivity</span>
+            <span>Effective Conductivity k(T)</span>
             <Zap size={15} color="#073b3a" />
           </div>
-          <div className="kpi-value">{conductivity.toFixed(1)} W/m·K</div>
-          <div className="kpi-meta">Blade alloy parameter k</div>
+          <div className="kpi-value">
+            {(conductivity + 0.016 * Math.max(0, inletTemp - 300)).toFixed(1)} W/m·K
+          </div>
+          <div className="kpi-meta">Base K0 = {conductivity.toFixed(1)} W/m·K</div>
         </div>
 
         <div className="kpi-card">
           <div className="kpi-label">
-            <span>PINN Prediction Error</span>
+            <span>PINN Residual &amp; Latency</span>
             <AlertCircle size={15} color="#13c4c2" />
           </div>
           <div className="kpi-value">{pdeResidualText}</div>
           <div className="kpi-meta">
-            {pinnStatus?.model_version || 'pinn-v0.1'} ({pinnStatus?.device || 'cpu'})
+            {lastPrediction?.inference_time_ms != null
+              ? `${lastPrediction.inference_time_ms} ms • ${lastPrediction.model_version}`
+              : `${pinnStatus?.model_version || 'pinn-v0.3'} (${pinnStatus?.device || 'cpu'})`}
           </div>
         </div>
       </div>
