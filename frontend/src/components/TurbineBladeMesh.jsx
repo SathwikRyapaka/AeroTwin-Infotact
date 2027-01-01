@@ -9,7 +9,8 @@ import {
 } from '../utils/bladeMeshLoader';
 import { applyVertexThermalColors } from '../utils/thermalColorizer';
 import { generatePresetTemperatures } from '../utils/thermalPresets';
-import { postApiPredict } from '../services/api';
+import { postApiPredictSequence } from '../services/api';
+import { useDebounce } from '../utils/useDebounce';
 import {
   COLORMAP_IDS,
   thermalVertexShader,
@@ -82,8 +83,14 @@ export default function TurbineBladeMesh({
     createParametricTurbineBladeGeometry({ twistDegrees, tipTaper, spanSegments, chordSegments })
   );
   const [v03Frames, setV03Frames] = useState(null);
+  const [pinnSeqFrames, setPinnSeqFrames] = useState(null);
 
   const shaderUniforms = useMemo(() => createThermalShaderUniforms(), []);
+
+  const debouncedTwist = useDebounce(twistDegrees, 160);
+  const debouncedTaper = useDebounce(tipTaper, 160);
+  const debouncedInlet = useDebounce(inletTemp, 180);
+  const debouncedConductivity = useDebounce(conductivity, 180);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -99,8 +106,8 @@ export default function TurbineBladeMesh({
     Promise.all([
       loadBladeMesh({
         meshSource,
-        twistDegrees,
-        tipTaper,
+        twistDegrees: debouncedTwist,
+        tipTaper: debouncedTaper,
         spanSegments,
         chordSegments,
         signal: controller.signal,
@@ -135,13 +142,66 @@ export default function TurbineBladeMesh({
       active = false;
       controller.abort();
     };
-  }, [meshSource, twistDegrees, tipTaper, spanSegments, chordSegments, onMeshLoaded]);
+  }, [meshSource, debouncedTwist, debouncedTaper, spanSegments, chordSegments, onMeshLoaded]);
 
   useEffect(() => {
     return () => {
       geometry?.dispose();
     };
   }, [geometry]);
+
+  // Pre-fetch /api/predict/sequence frames once per geometry when Live PINN mode is active
+  useEffect(() => {
+    const posAttr = geometry?.getAttribute('position');
+    const posCount = posAttr?.count ?? 0;
+    if (thermalPreset !== 'pinn_live' || !posAttr || posCount === 0) {
+      setPinnSeqFrames(null);
+      return undefined;
+    }
+
+    let cancelled = false;
+    onLivePredictState?.({ loading: true, error: null });
+    const coords = [];
+    for (let i = 0; i < posCount; i++) {
+      coords.push({
+        x: +((posAttr.getX(i) + 1.0) * 0.025).toFixed(5),
+        y: +(posAttr.getZ(i) * 0.01).toFixed(5),
+        z: +((posAttr.getY(i) + 1.8) * 0.028).toFixed(5),
+      });
+    }
+
+    postApiPredictSequence(coords, {
+      tStart: 0.0,
+      tEnd: 10.0,
+      numSteps: 21,
+      inletTemp: debouncedInlet,
+      conductivity: debouncedConductivity,
+    })
+      .then((res) => {
+        if (cancelled) return;
+        const fields = res?.fields || [];
+        if (fields.length > 0) {
+          setPinnSeqFrames({
+            times: fields.map((f) => f.t),
+            frames: fields.map((f) => f.temperatures_k),
+            vertex_count: posCount,
+          });
+        }
+        onLivePredictState?.({ loading: false, error: null });
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          onLivePredictState?.({
+            loading: false,
+            error: err?.message || 'Live /api/predict/sequence request failed',
+          });
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [geometry, thermalPreset, debouncedInlet, debouncedConductivity, onLivePredictState]);
 
   useEffect(() => {
     const posAttr = geometry?.getAttribute('position');
@@ -152,55 +212,14 @@ export default function TurbineBladeMesh({
       v03Frames &&
       v03Frames.vertex_count === posCount;
 
-    if (thermalPreset === 'pinn_live' && posAttr && posCount > 0) {
-      let cancelled = false;
-      onLivePredictState?.({ loading: true, error: null });
-      const coords = [];
-      // Map normalized Three.js viewer coords into physical blade meters [0..0.05, 0..0.02, 0..0.10]
-      for (let i = 0; i < posCount; i++) {
-        coords.push({
-          x: +((posAttr.getX(i) + 1.0) * 0.025).toFixed(5),
-          y: +(posAttr.getZ(i) * 0.01).toFixed(5),
-          z: +((posAttr.getY(i) + 1.8) * 0.028).toFixed(5),
-        });
-      }
-      postApiPredict(coords, [time], { inletTemp, conductivity })
-        .then((res) => {
-          if (cancelled) return;
-          const temps = res?.fields?.[0]?.temperatures_k;
-          if (Array.isArray(temps) && temps.length === posCount) {
-            const { minTemp, maxTemp } = applyVertexThermalColors(geometry, {
-              temperatures: new Float32Array(temps),
-              time,
-              inletTemp,
-              conductivity,
-              colormap,
-            });
-            if (shaderRef.current) {
-              shaderRef.current.uniforms.uMinTemp.value = minTemp;
-              shaderRef.current.uniforms.uMaxTemp.value = maxTemp;
-              shaderRef.current.uniforms.uColormap.value =
-                COLORMAP_IDS[colormap] ?? COLORMAP_IDS.inferno;
-            }
-          }
-          onLivePredictState?.({ loading: false, error: null });
-        })
-        .catch((err) => {
-          if (!cancelled) {
-            onLivePredictState?.({
-              loading: false,
-              error: err?.message || 'Live /api/predict request failed',
-            });
-          }
-        });
-      return () => {
-        cancelled = true;
-      };
-    }
+    const usePinnLive =
+      thermalPreset === 'pinn_live' &&
+      pinnSeqFrames &&
+      pinnSeqFrames.vertex_count === posCount;
 
-    onLivePredictState?.({ loading: false, error: null });
-
-    const resolvedTemps = useV03
+    const resolvedTemps = usePinnLive
+      ? interpolateV03Frame(pinnSeqFrames, time)
+      : useV03
       ? interpolateV03Frame(v03Frames, time)
       : generatePresetTemperatures(thermalPreset, geometry, {
           time,
@@ -223,7 +242,7 @@ export default function TurbineBladeMesh({
         COLORMAP_IDS[colormap] ?? COLORMAP_IDS.inferno;
     }
     return undefined;
-  }, [geometry, meshSource, v03Frames, thermalPreset, time, inletTemp, conductivity, colormap]);
+  }, [geometry, meshSource, v03Frames, pinnSeqFrames, thermalPreset, time, inletTemp, conductivity, colormap]);
 
   // Sample sparse sensor/collocation overlay points from the blade geometry
   const sensorPositions = useMemo(() => {

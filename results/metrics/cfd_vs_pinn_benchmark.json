@@ -1,0 +1,11 @@
+{
+  "generated_at": "2026-12-29T15:57:05Z",
+  "pinn_inference_2500_pts_ms": 3.738,
+  "fem_v03_solve_time_s": 185.0,
+  "nasa_eee_cfd_solve_time_s": 1950.0,
+  "speedup_vs_fem": 49491.7,
+  "speedup_vs_cfd": 521669.3,
+  "v03_fem_node_count": 25500,
+  "v03_midreview_rel_l2_pct": 9.75,
+  "target_rel_l2_pct": 1.5
+}

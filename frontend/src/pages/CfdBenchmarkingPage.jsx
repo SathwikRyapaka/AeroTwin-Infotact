@@ -1,8 +1,47 @@
+import { useEffect, useState } from 'react';
 import { useAeroTwin } from '../context/AeroTwinContext';
 import PlotlyChart from '../components/PlotlyChart';
+import Viewport3D from '../components/Viewport3D';
+
+const API_BASE = (import.meta.env?.VITE_API_BASE_URL || '').replace(/\/$/, '');
 
 export default function CfdBenchmarkingPage() {
-  const { tempUnit, conductivity, inletTemp } = useAeroTwin();
+  const {
+    tempUnit,
+    conductivity,
+    inletTemp,
+    time,
+    setTime,
+    duration,
+    twistDegrees,
+    tipTaper,
+    colormap,
+    meshMode,
+    materialMode,
+    cameraPreset,
+    cameraPresetVersion,
+    selectCameraPreset,
+    controlsRef,
+    meshInfo,
+    setMeshInfo,
+    hoverProbe,
+    setHoverProbe,
+    pinnedProbe,
+    setPinnedProbe,
+    formatTemp,
+  } = useAeroTwin();
+
+  const [compareMode, setCompareMode] = useState('baseline');
+  const [liveBench, setLiveBench] = useState(null);
+
+  useEffect(() => {
+    fetch(`${API_BASE}/api/benchmark/cfd`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d) setLiveBench(d);
+      })
+      .catch(() => {});
+  }, []);
 
   const timeAxis = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
   const cfdTempsK = timeAxis.map((t) => {
@@ -48,10 +87,90 @@ export default function CfdBenchmarkingPage() {
           <div className="kpi-meta">Target &lt; 1.0%</div>
         </div>
         <div className="kpi-card">
-          <div className="kpi-label">Speedup (1M Points)</div>
-          <div className="kpi-value">~20,500x</div>
-          <div className="kpi-meta">95 ms PINN vs. 1,950 s CFD</div>
+          <div className="kpi-label">Speedup (vs. FEM / CFD)</div>
+          <div className="kpi-value">
+            {liveBench ? `${Math.round(liveBench.speedup_vs_fem).toLocaleString()}x` : '~20,500x'}
+          </div>
+          <div className="kpi-meta">
+            {liveBench
+              ? `${liveBench.pinn_inference_2500_pts_ms} ms PINN vs. ${liveBench.fem_v03_solve_time_s} s FEM`
+              : '95 ms PINN vs. 1,950 s CFD'}
+          </div>
         </div>
+      </div>
+
+      <div className="card" style={{ marginBottom: 18 }}>
+        <div className="card-header">
+          <div>
+            <div className="card-title">3D Thermal Map Comparison: Baseline vs. PINN Predicted</div>
+            <div className="page-subtitle" style={{ marginTop: 2 }}>
+              Toggle between Dataset v0.3 FEM Baseline and live PINN predictions at t = {time.toFixed(2)}s
+            </div>
+          </div>
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              className={`btn btn-sm ${compareMode === 'baseline' ? 'btn-primary' : ''}`}
+              onClick={() => setCompareMode('baseline')}
+            >
+              Baseline FEM (v0.3)
+            </button>
+            <button
+              type="button"
+              className={`btn btn-sm ${compareMode === 'pinn' ? 'btn-primary' : ''}`}
+              onClick={() => setCompareMode('pinn')}
+            >
+              PINN Predicted (/api/predict)
+            </button>
+          </div>
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
+          <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--deep-teal)', minWidth: 110 }}>
+            Time: {time.toFixed(2)}s / {duration.toFixed(0)}s
+          </span>
+          <input
+            type="range"
+            className="range"
+            min={0}
+            max={duration}
+            step={0.1}
+            value={time}
+            onChange={(e) => setTime(parseFloat(e.target.value))}
+          />
+          <span className={`pill ${compareMode === 'pinn' ? 'pill-amber' : 'pill-teal'}`}>
+            {compareMode === 'pinn' ? 'Live PINN Field' : 'FEM Reference Field'}
+          </span>
+        </div>
+
+        <Viewport3D
+          time={time}
+          inletTemp={inletTemp}
+          conductivity={conductivity}
+          meshSource="dataset_v03"
+          twistDegrees={twistDegrees}
+          tipTaper={tipTaper}
+          meshResolution="medium"
+          colormap={colormap}
+          meshMode={meshMode}
+          materialMode={materialMode}
+          showAxes={true}
+          showSensorPoints={false}
+          autoRotate={false}
+          thermalPreset={compareMode === 'pinn' ? 'pinn_live' : 'parametric'}
+          cameraPreset={cameraPreset}
+          cameraPresetVersion={cameraPresetVersion}
+          onSelectPreset={selectCameraPreset}
+          controlsRef={controlsRef}
+          formatTemp={formatTemp}
+          meshInfo={meshInfo}
+          hoverProbe={hoverProbe}
+          pinnedProbe={pinnedProbe}
+          onProbeHover={setHoverProbe}
+          onProbePin={setPinnedProbe}
+          onClearPin={() => setPinnedProbe(null)}
+          onMeshLoaded={setMeshInfo}
+        />
       </div>
 
       <div className="grid-2">
