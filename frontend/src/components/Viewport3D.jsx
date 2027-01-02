@@ -176,11 +176,12 @@ export default function Viewport3D({
           )}
         </div>
 
-        <div className="viewport-overlay overlay-top-right">
+        <div className="viewport-overlay overlay-top-right" role="toolbar" aria-label="3D camera view presets">
           {Object.entries(CAMERA_PRESETS).map(([key, preset]) => (
             <button
               key={key}
               type="button"
+              aria-pressed={cameraPreset === key}
               className={`btn btn-sm ${cameraPreset === key ? 'btn-active' : ''}`}
               onClick={() => onSelectPreset(key)}
             >
@@ -199,7 +200,12 @@ export default function Viewport3D({
       </div>
 
       <div className="viewport-bottom-bar">
-        <div className="viewport-overlay overlay-bottom-left" role="region" aria-label="Coordinate and temperature probe">
+        <div
+          className="viewport-overlay overlay-bottom-left"
+          role="region"
+          aria-label="Coordinate and temperature probe"
+          aria-live="polite"
+        >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
             <span style={{ fontWeight: 700, color: '#000000' }}>Surface Probe (x, y, z, T)</span>
             {pinnedProbe && (

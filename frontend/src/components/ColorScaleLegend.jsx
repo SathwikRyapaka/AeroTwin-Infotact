@@ -20,19 +20,29 @@ const COLORMAP_METADATA = {
 export default function ColorScaleLegend({ colormap = 'inferno', minTemp, maxTemp, unit = 'K' }) {
   const meta = COLORMAP_METADATA[colormap] || COLORMAP_METADATA.inferno;
   const convert = (val) => (unit === 'C' ? Math.round(val - 273.15) : Math.round(val));
-  const mid = (minTemp + maxTemp) / 2;
+  const ticks = [0, 0.25, 0.5, 0.75, 1].map((f) => convert(minTemp + f * (maxTemp - minTemp)));
+  const unitLabel = unit === 'C' ? '°C' : 'K';
 
   return (
-    <div className="viewport-overlay overlay-bottom-right" role="region" aria-label="Temperature color legend">
+    <div
+      className="viewport-overlay overlay-bottom-right"
+      role="region"
+      aria-label={`Temperature color legend from ${ticks[0]} to ${ticks[4]} ${unitLabel}`}
+    >
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-        <span style={{ fontWeight: 700, color: '#000000' }}>Temperature ({unit === 'C' ? '°C' : 'K'})</span>
+        <span style={{ fontWeight: 700, color: '#000000' }}>Temperature ({unitLabel})</span>
         <span className="pill pill-teal">{meta.label}</span>
       </div>
       <div className="colorbar-bar" style={{ background: meta.gradient }} />
+      <div className="colorbar-ticks" aria-hidden="true">
+        {ticks.map((_, idx) => (
+          <span key={idx} className="colorbar-tick-mark" />
+        ))}
+      </div>
       <div className="colorbar-labels">
-        <span>{convert(minTemp)}</span>
-        <span>{convert(mid)}</span>
-        <span>{convert(maxTemp)}</span>
+        {ticks.map((val, idx) => (
+          <span key={idx}>{val}</span>
+        ))}
       </div>
     </div>
   );

@@ -875,6 +875,29 @@ input[type='range'] {
   }
 }
 
+.colorbar-ticks {
+  display: flex;
+  justify-content: space-between;
+  padding: 2px 1px 0;
+}
+
+.colorbar-tick-mark {
+  width: 1px;
+  height: 5px;
+  background: var(--deep-teal);
+  opacity: 0.6;
+}
+
+.btn:focus-visible,
+.nav-item:focus-visible,
+.select:focus-visible,
+.input:focus-visible,
+.range:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--turquoise);
+  outline-offset: 2px;
+}
+
 @media print {
   .app-sidebar,
   .topbar,
