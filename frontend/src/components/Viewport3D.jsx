@@ -87,11 +87,12 @@ export default function Viewport3D({
 
   return (
     <div ref={viewportRef} className={`viewport-box ${tall ? 'viewport-box-tall' : ''}`}>
-      <Canvas
-        camera={{ position: CAMERA_PRESETS.iso.position, fov: 42 }}
-        gl={{ preserveDrawingBuffer: true }}
-        shadows
-      >
+      <div className="viewport-canvas-stage">
+        <Canvas
+          camera={{ position: CAMERA_PRESETS.iso.position, fov: 42 }}
+          gl={{ preserveDrawingBuffer: true }}
+          shadows
+        >
         <color attach="background" args={['#073b3a']} />
         <ambientLight intensity={0.78} color="#f6f5f0" />
         <directionalLight position={[6, 8, 5]} intensity={1.45} color="#ffffff" castShadow />
@@ -149,7 +150,8 @@ export default function Viewport3D({
           minDistance={2.2}
           maxDistance={12}
         />
-      </Canvas>
+        </Canvas>
+      </div>
 
       <div className="viewport-top-bar">
         <div className="viewport-overlay overlay-top-left">
